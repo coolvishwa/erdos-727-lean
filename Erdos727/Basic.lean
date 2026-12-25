@@ -142,11 +142,11 @@ lemma exists_good_res_mod_prime {q : ℕ} (hq : q.Prime) (hq5 : 5 ≤ q) :
     intro ⟨_, hb⟩; have := Nat.le_of_dvd (by norm_num) hb; omega)
   have h2 : S2.card ≤ 1 := card_roots_linear_avoid hq (by
     intro ⟨ha, hb⟩
-    have h13 : q = 13 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num : Nat.Prime 13)).mp hb
+    have h13 : q = 13 := (Nat.prime_dvd_prime_iff_eq hq (by decide : Nat.Prime 13)).mp hb
     subst h13; norm_num at ha)
   have h3 : S3.card ≤ 1 := card_roots_linear_avoid hq (by
     intro ⟨ha, hb⟩
-    have h7 : q = 7 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num : Nat.Prime 7)).mp hb
+    have h7 : q = 7 := (Nat.prime_dvd_prime_iff_eq hq (by decide : Nat.Prime 7)).mp hb
     subst h7; norm_num at ha)
   have h4 : S4.card ≤ 1 := card_roots_linear_avoid hq (by
     intro ⟨_, hb⟩; have := Nat.le_of_dvd (by norm_num) hb; omega)
@@ -245,7 +245,7 @@ theorem exists_t0 : ∃ t0 : ℕ, 24 ∣ t0 ∧
         · exfalso
           have h4 : p = 4 := by omega
           subst h4
-          exact (by norm_num : ¬Nat.Prime 4) hp
+          exact (by decide : ¬Nat.Prime 4) hp
     rcases hp23 with rfl | rfl
     · exact h23.1
     · exact h23.2
@@ -253,9 +253,8 @@ theorem exists_t0 : ∃ t0 : ℕ, 24 ∣ t0 ∧
 /-- Elementary helper: `p ^ k ∣ a ↔ k ≤ multiplicity p a` for prime `p` and `a ≠ 0`. -/
 private lemma pow_dvd_iff_le_mult {p a k : ℕ} (hp : p.Prime) (ha : a ≠ 0) :
     p ^ k ∣ a ↔ k ≤ multiplicity p a := by
-  have hfin : FiniteMultiplicity p a := Nat.finiteMultiplicity_iff.mpr ⟨hp.ne_one, Nat.pos_of_ne_zero ha⟩
-  rw [multiplicity_eq_emultiplicity ha, ← ENat.coe_le_coe]
-  rw [ENat.coe_toNat (ne_top_iff_finite.mpr hfin)]
+  have : Fact p.Prime := ⟨hp⟩
+  rw [← ENat.coe_le_coe, multiplicity_eq_emultiplicity ha]
   exact pow_dvd_iff_le_emultiplicity
 
 /-- Elementary characterization of divisibility via `multiplicity` (no extra imports). -/

@@ -1,6 +1,7 @@
 import Mathlib.Data.Finset.Card
 import Mathlib.Data.Finset.Prod
 import Mathlib.Data.Fintype.Card
+import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Data.Nat.Prime.Basic
 import Mathlib.Data.Nat.GCD.Basic
 import Mathlib.Tactic.Ring
@@ -49,9 +50,10 @@ theorem quadA_mod_injective {p a0 M c2 m : ℕ} (hp : p.Prime) (hM : ¬(p ∣ M)
   set d : ℕ := ((k2.val : ℤ) - (k1.val : ℤ)).natAbs
   set w : ℕ := ((M : ℤ) + (c2 : ℤ) * (p : ℤ) * ((k1.val : ℤ) + (k2.val : ℤ))).natAbs
   have hw_eq : w = M + c2 * p * (k1.val + k2.val) := by
-    have : (M : ℤ) + (c2 : ℤ) * (p : ℤ) * ((k1.val : ℤ) + (k2.val : ℤ)) =
+    have hcast : (M : ℤ) + (c2 : ℤ) * (p : ℤ) * ((k1.val : ℤ) + (k2.val : ℤ)) =
         ((M + c2 * p * (k1.val + k2.val) : ℕ) : ℤ) := by push_cast; ring
-    simp [w, this]
+    change ((M : ℤ) + (c2 : ℤ) * (p : ℤ) * ((k1.val : ℤ) + (k2.val : ℤ))).natAbs = _
+    rw [hcast, Int.natAbs_natCast]
   have hnot_dvd_w : ¬(p ∣ w) := by
     rw [hw_eq]
     intro h
@@ -79,8 +81,18 @@ theorem quadA_mod_injective {p a0 M c2 m : ℕ} (hp : p.Prime) (hM : ¬(p ∣ M)
 /-- Hensel bijection: `k ↦ quadA(k) % p^m` is bijective on `Fin (p^m)` for `p` prime, `¬(p ∣ M)`. -/
 theorem quadA_mod_bijective {p a0 M c2 m : ℕ} (hp : p.Prime) (hM : ¬(p ∣ M)) :
     Function.Bijective (fun k : Fin (p ^ m) => (⟨quadA a0 M c2 p k.val % p ^ m,
-      Nat.mod_lt _ (pow_pos hp.pos m)⟩ : Fin (p ^ m))) :=
-  (Fintype.bijective_iff_injective_and_card _).mpr ⟨quadA_mod_injective hp hM, rfl⟩
+      Nat.mod_lt _ (pow_pos hp.pos m)⟩ : Fin (p ^ m))) := by
+  let f : Fin (p ^ m) → Fin (p ^ m) := fun k =>
+    ⟨quadA a0 M c2 p k.val % p ^ m, Nat.mod_lt _ (pow_pos hp.pos m)⟩
+  have hinj : Function.Injective f := quadA_mod_injective hp hM
+  refine ⟨hinj, fun y => ?_⟩
+  have hcard : (Finset.univ.image f).card = Finset.univ.card :=
+    Finset.card_image_of_injective Finset.univ hinj
+  have heq : Finset.univ.image f = Finset.univ :=
+    Finset.eq_of_subset_of_card_le (Finset.subset_univ _) hcard.ge
+  have hy : y ∈ Finset.univ.image f := heq ▸ Finset.mem_univ y
+  rcases Finset.mem_image.mp hy with ⟨x, _, rfl⟩
+  exact ⟨x, rfl⟩
 
 /-- Predicate: the first `m` base-`p` digits of `x` satisfy `d_1 < (p - 1) / 2` and
     `d_s < (p + 1) / 2` for `2 ≤ s ≤ m` (1-indexed, so `s = r + 1`). -/
@@ -92,7 +104,7 @@ instance instDecidableBadDigits (p m x : ℕ) : Decidable (badDigits p m x) := b
   infer_instance
 
 /-- `badDigits p m x` depends only on `x % p^m`. -/
-lemma badDigits_mod_eq {p m x : ℕ} (hm : 1 ≤ m) :
+lemma badDigits_mod_eq {p m x : ℕ} (_hm : 1 ≤ m) :
     badDigits p m (x % p ^ m) ↔ badDigits p m x := by
   unfold badDigits
   constructor <;> rintro ⟨h0, hs⟩
@@ -144,7 +156,7 @@ theorem card_badDigits {p m : ℕ} (hp : 3 ≤ p) (hm : 1 ≤ m) :
           · rw [Nat.mod_eq_of_lt (by omega)]; exact hx
           · intro r hr
             rcases Finset.mem_Ico.mp hr with ⟨hr1, hr2⟩
-            omega
+            exact absurd (lt_of_le_of_lt hr1 hr2) (lt_irrefl 1)
       rw [heq, Finset.card_range]
     | succ k' =>
       let m' := k' + 1
@@ -167,15 +179,15 @@ theorem card_badDigits {p m : ℕ} (hp : 3 ≤ p) (hm : 1 ≤ m) :
               exact hx.2.2 r (Finset.mem_Ico.mpr ⟨hr1, by omega⟩)
             · have hlt : x / p ^ m' < p := by
                 rw [Nat.div_lt_iff_lt_mul hpm]
-                have : p * p ^ m' = p ^ (m' + 1) := by rw [pow_succ']
-                omega
+                have hp_eq : p * p ^ m' = p ^ (m' + 1) := by dsimp only [m']; ring
+                rw [hp_eq]; exact hx.1
               have htop := hx.2.2 m' (Finset.mem_Ico.mpr ⟨hm', by omega⟩)
               rwa [Nat.mod_eq_of_lt hlt] at htop
           · intro x1 _ x2 _ heq
             simp only [Prod.mk.injEq] at heq
             have h1 := Nat.div_add_mod x1 (p ^ m')
             have h2 := Nat.div_add_mod x2 (p ^ m')
-            omega
+            rw [← h1, ← h2, heq.1, heq.2]
           · intro ⟨y, d⟩ hyd
             rw [Finset.mem_product, Finset.mem_filter, Finset.mem_range, Finset.mem_range] at hyd
             refine ⟨y + p ^ m' * d, ?_, ?_⟩
@@ -186,7 +198,7 @@ theorem card_badDigits {p m : ℕ} (hp : 3 ≤ p) (hm : 1 ≤ m) :
               · calc y + p ^ m' * d < p ^ m' + p ^ m' * d := by omega
                   _ = p ^ m' * (d + 1) := by ring
                   _ ≤ p ^ m' * p := Nat.mul_le_mul_left _ (by omega)
-                  _ = p ^ (m' + 1) := by rw [pow_succ]
+                  _ = p ^ (m' + 1) := by dsimp only [m']; ring
               · have hdvd : p ∣ p ^ m' := dvd_pow_self p (by omega)
                 have : (y + p ^ m' * d) % p = y % p := by
                   rw [Nat.add_mod, Nat.mul_mod, Nat.mod_eq_zero_of_dvd hdvd, zero_mul, Nat.zero_mod, add_zero, Nat.mod_mod]
