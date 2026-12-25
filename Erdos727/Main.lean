@@ -27,7 +27,7 @@ noncomputable def badFractionBound : ℝ :=
   (4 / 500 : ℝ) +
   (2 / 5 : ℝ) * Real.log 2 +
   Real.log ((3 : ℝ) / 2) +
-  (∑ m ∈ Finset.Icc 3 11, (4 : ℝ) * (2 : ℝ) ^ (-(m : ℤ)) * Real.log (((m : ℝ) + 1) / (m : ℝ))) +
+  (∑ m ∈ Finset.Icc (3 : ℕ) 11, (4 : ℝ) * (2 : ℝ) ^ (-(m : ℤ)) * Real.log (((m : ℝ) + 1) / (m : ℝ))) +
   (1 / 300 : ℝ)
 
 /-- Elementary upper bound `log x ≤ x - 1` applied to verify `badFractionBound < 0.94`.
@@ -36,8 +36,8 @@ theorem badFractionBound_lt_one : badFractionBound < (99 / 100 : ℝ) := by
   unfold badFractionBound
   -- Use `Real.log_le_sub_one_of_pos` on the larger terms and `log (1 + u) ≤ u` on m = 3..11:
   have hsum_le :
-      ∑ m ∈ Finset.Icc 3 11, (4 : ℝ) * (2 : ℝ) ^ (-(m : ℤ)) * Real.log (((m : ℝ) + 1) / (m : ℝ)) ≤
-      ∑ m ∈ Finset.Icc 3 11, (4 : ℝ) * (2 : ℝ) ^ (-(m : ℤ)) * (1 / (m : ℝ)) := by
+      ∑ m ∈ Finset.Icc (3 : ℕ) 11, (4 : ℝ) * (2 : ℝ) ^ (-(m : ℤ)) * Real.log (((m : ℝ) + 1) / (m : ℝ)) ≤
+      ∑ m ∈ Finset.Icc (3 : ℕ) 11, (4 : ℝ) * (2 : ℝ) ^ (-(m : ℤ)) * (1 / (m : ℝ)) := by
     refine Finset.sum_le_sum fun m hm => ?_
     have hm_pos : (0 : ℝ) < (m : ℝ) := by
       have : 3 ≤ m := (Finset.mem_Icc.mp hm).1; positivity
@@ -47,8 +47,8 @@ theorem badFractionBound_lt_one : badFractionBound < (99 / 100 : ℝ) := by
     gcongr
   -- Evaluate the rational upper bound on the `m = 3..11` sum explicitly
   have hrat :
-      ∑ m ∈ Finset.Icc 3 11, (4 : ℝ) * (2 : ℝ) ^ (-(m : ℤ)) * (1 / (m : ℝ)) ≤ (28 / 100 : ℝ) := by
-    have hIcc : Finset.Icc 3 11 = ({3, 4, 5, 6, 7, 8, 9, 10, 11} : Finset ℕ) := by decide
+      ∑ m ∈ Finset.Icc (3 : ℕ) 11, (4 : ℝ) * (2 : ℝ) ^ (-(m : ℤ)) * (1 / (m : ℝ)) ≤ (28 / 100 : ℝ) := by
+    have hIcc : Finset.Icc (3 : ℕ) 11 = ({3, 4, 5, 6, 7, 8, 9, 10, 11} : Finset ℕ) := by decide
     rw [hIcc]
     norm_num [Finset.sum_insert, Finset.sum_singleton]
   -- Wait: `log 2 < 0.70` and `log (3/2) < 0.41`:
