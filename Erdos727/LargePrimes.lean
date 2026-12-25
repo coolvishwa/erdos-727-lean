@@ -183,6 +183,7 @@ theorem large_prime_L1 {t p : ℕ} (ht : 24 ≤ t) (ht6 : 6 ∣ t) (hp : p.Prime
     exact_mod_cast this.le
   have h2n : 2 * (144 : ℤ) * (n_poly t : ℤ) =
       2 * (q : ℤ) * 144 * (p : ℤ) ^ 2 + 240 * (p : ℤ) ^ 2 + 3216 * ((d : ℤ) * (p : ℤ)) - 288 := by
+    push_cast at hid
     linear_combination 2 * hid + 2 * (p : ℤ) ^ 2 * hqeq
   have hp_sq : (4096 : ℤ) * (t : ℤ) ≤ (p : ℤ) ^ 2 := by exact_mod_cast hp_big
   have ht_z : (24 : ℤ) ≤ (t : ℤ) := by exact_mod_cast ht
@@ -216,6 +217,7 @@ theorem large_prime_L3 {t p : ℕ} (ht : 24 ≤ t) (ht6 : 6 ∣ t) (hp : p.Prime
     exact_mod_cast this.le
   have h2n : 2 * (144 : ℤ) * (n_poly t : ℤ) =
       2 * (q : ℤ) * 144 * (p : ℤ) ^ 2 + 240 * (p : ℤ) ^ 2 - 3120 * ((d : ℤ) * (p : ℤ)) - 576 := by
+    push_cast at hid
     linear_combination 2 * hid + 2 * (p : ℤ) ^ 2 * hqeq
   have hp_sq : (4096 : ℤ) * (t : ℤ) ≤ (p : ℤ) ^ 2 := by exact_mod_cast hp_big
   have ht_z : (24 : ℤ) ≤ (t : ℤ) := by exact_mod_cast ht
@@ -258,6 +260,7 @@ theorem large_prime_L2 {t p : ℕ} (ht : 24 ≤ t) (hp : p.Prime) (hp100 : 100 <
   have h2n : 2 * (484 : ℤ) * (n_poly t : ℤ) =
       2 * (q : ℤ) * 484 * (p : ℤ) ^ 2 + 2 * (s : ℤ) * (p : ℤ) ^ 2 -
       5896 * ((d : ℤ) * (p : ℤ)) - 968 := by
+    push_cast at hid
     linear_combination 2 * hid + 2 * (p : ℤ) ^ 2 * hqeq
   have hp_sq : (4096 : ℤ) * (t : ℤ) ≤ (p : ℤ) ^ 2 := by exact_mod_cast hp_big
   have ht_z : (24 : ℤ) ≤ (t : ℤ) := by exact_mod_cast ht
@@ -301,6 +304,7 @@ theorem large_prime_L4 {t p : ℕ} (ht : 24 ≤ t) (hp : p.Prime) (hp100 : 100 <
   have h2n : 2 * (121 : ℤ) * (n_poly t : ℤ) =
       2 * (q : ℤ) * 121 * (p : ℤ) ^ 2 + 2 * (s : ℤ) * (p : ℤ) ^ 2 +
       2860 * ((d : ℤ) * (p : ℤ)) - 484 := by
+    push_cast at hid
     linear_combination 2 * hid + 2 * (p : ℤ) ^ 2 * hqeq
   have hp_sq : (4096 : ℤ) * (t : ℤ) ≤ (p : ℤ) ^ 2 := by exact_mod_cast hp_big
   have ht_z : (24 : ℤ) ≤ (t : ℤ) := by exact_mod_cast ht

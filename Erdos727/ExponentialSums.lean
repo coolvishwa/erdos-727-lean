@@ -57,7 +57,6 @@ lemma star_eReal (x : ℝ) : star (eReal x) = eReal (-x) := by
   rw [← Complex.exp_conj]
   congr 1
   simp [map_mul, Complex.conj_I, Complex.conj_ofReal, map_ofNat]
-  ring
 
 lemma eMod_add (p : ℕ) (x y : ℤ) : eMod p (x + y) = eMod p x * eMod p y := by
   unfold eMod
@@ -83,7 +82,7 @@ lemma eMod_ne_one_of_not_dvd {p : ℕ} (hp : 0 < p) {x : ℤ} (h : ¬((p : ℤ) 
   have hr : ((x : ℂ) / (p : ℂ)) = (n : ℂ) := by
     apply mul_left_cancel₀ hpi
     push_cast at hn
-    rw [← hn]; ring
+    rw [hn, mul_comm]
   have hr' : (x : ℝ) / (p : ℝ) = (n : ℝ) := by exact_mod_cast hr
   have hp0 : (p : ℝ) ≠ 0 := by positivity
   have hxn : (x : ℝ) = (p : ℝ) * (n : ℝ) := by field_simp at hr'; linarith
@@ -170,7 +169,8 @@ theorem norm_quad_gauss_sum {p : ℕ} (hp : p.Prime) (hp3 : 3 ≤ p) {a b : ℤ}
           conv_lhs => rw [this]
           rw [Nat.add_mod_left, Nat.mod_eq_of_lt hsub]
         rw [hkh_mod]
-        exact Nat.mod_eq_of_lt (by omega)
+        have : k + h - p + p - k = h := by omega
+        rw [this, Nat.mod_eq_of_lt hh_lt]
     · intro j hj
       have hj_lt : j < p := Finset.mem_range.mp hj
       set h : ℕ := (j + p - k) % p
