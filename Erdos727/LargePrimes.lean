@@ -49,7 +49,7 @@ lemma mod_ge_half_of_int_bounds {n m a2 : ℕ} (hm : 0 < m) (ha2 : 0 < a2)
   have hndiv : n / m = q := by omega
   have hdm := Nat.div_add_mod n m
   rw [hndiv] at hdm
-  omega
+  nlinarith
 
 /-- First carry condition: for `p > 100` prime and `p ∣ n_poly t + j` (`j = 1` or `2`),
     `p ≤ 2 * (n_poly t % p)`. -/
@@ -58,8 +58,16 @@ lemma first_carry_cond {p t j : ℕ} (hp : p.Prime) (hp100 : 100 < p)
     p ≤ 2 * (n_poly t % p) := by
   have hmod : (n_poly t + j) % p = 0 := Nat.mod_eq_zero_of_dvd hdvd
   have hnmod : n_poly t % p = p - j := by
-    rcases hj with rfl | rfl <;> omega
-  omega
+    have hlt : n_poly t % p < p := Nat.mod_lt _ hp.pos
+    have hadd : (n_poly t % p + j) % p = 0 := by rwa [Nat.add_mod_left]
+    by_cases h0 : n_poly t % p + j < p
+    · rw [Nat.mod_eq_of_lt h0] at hadd; rcases hj with rfl | rfl <;> omega
+    · have hsub : n_poly t % p + j - p < p := by rcases hj with rfl | rfl <;> omega
+      have hwrap : (n_poly t % p + j) % p = n_poly t % p + j - p := by
+        have hsplit : n_poly t % p + j = p + (n_poly t % p + j - p) := by omega
+        rw [hsplit, Nat.add_mod_left, Nat.mod_eq_of_lt hsub]
+      rw [hwrap] at hadd; omega
+  rcases hj with rfl | rfl <;> omega
 
 -- Exact integer identities: a_i^2 * n_poly t = 264 * L_i(t)^2 + D_i * L_i(t) - j_i * a_i^2.
 
@@ -89,9 +97,9 @@ private lemma mod_144_typeA {d : ℕ} (h2 : ¬(2 ∣ d)) (h3 : ¬(3 ∣ d)) :
   have : (264 * d ^ 2) % 144 = 24 * ((11 * d ^ 2) % 6) := by
     have heq : 264 * d ^ 2 = 24 * (11 * d ^ 2) := by ring
     rw [heq, show (144 : ℕ) = 24 * 6 by norm_num, Nat.mul_mod_mul_left]
-  rw [this, Nat.mul_mod, h6]; norm_num
+  rw [this, Nat.mul_mod, h6]
 
-private lemma mod_11_L2 {t d p : ℕ} (heq : L2 t = d * p) (hp11_0 : p % 11 ≠ 0)
+private lemma mod_11_L2 {t d p : ℕ} (heq : L2 t = d * p) (_hp11_0 : p % 11 ≠ 0)
     (hp11_1 : p % 11 ≠ 1) (hp11_10 : p % 11 ≠ 10) :
     (6 * d ^ 2) % 11 = 6 ∨ (6 * d ^ 2) % 11 = 7 ∨
     (6 * d ^ 2) % 11 = 8 ∨ (6 * d ^ 2) % 11 = 10 := by
@@ -118,7 +126,7 @@ private lemma mod_484_eq (d : ℕ) : (264 * d ^ 2) % 484 = 44 * ((6 * d ^ 2) % 1
   have heq : 264 * d ^ 2 = 44 * (6 * d ^ 2) := by ring
   rw [heq, show (484 : ℕ) = 44 * 11 by norm_num, Nat.mul_mod_mul_left]
 
-private lemma mod_11_L4 {t d p : ℕ} (heq : L4 t = d * p) (hp11_0 : p % 11 ≠ 0)
+private lemma mod_11_L4 {t d p : ℕ} (heq : L4 t = d * p) (_hp11_0 : p % 11 ≠ 0)
     (hp11_1 : p % 11 ≠ 1) (hp11_10 : p % 11 ≠ 10) :
     (2 * d ^ 2) % 11 = 6 ∨ (2 * d ^ 2) % 11 = 7 ∨
     (2 * d ^ 2) % 11 = 8 ∨ (2 * d ^ 2) % 11 = 10 := by
@@ -145,7 +153,7 @@ private lemma mod_121_eq (d : ℕ) : (264 * d ^ 2) % 121 = 11 * ((2 * d ^ 2) % 1
   rw [show 264 * d ^ 2 = 11 * (24 * d ^ 2) by ring,
       show (121 : ℕ) = 11 * 11 by norm_num, Nat.mul_mod_mul_left]
   congr 1
-  rw [Nat.mul_mod, show (24 : ℕ) % 11 = 2 by norm_num, ← Nat.mul_mod]
+  rw [Nat.mul_mod, show (24 : ℕ) % 11 = 2 by norm_num, Nat.mul_mod_mod]
 
 /-- Large-Prime Lemma for Type A form `L1 t = 12 * t + 1`. -/
 theorem large_prime_L1 {t p : ℕ} (ht : 24 ≤ t) (ht6 : 6 ∣ t) (hp : p.Prime) (hp100 : 100 < p)
@@ -165,19 +173,19 @@ theorem large_prime_L1 {t p : ℕ} (ht : 24 ≤ t) (ht6 : 6 ∣ t) (hp : p.Prime
     exact_mod_cast this.symm
   have hid := id_L1 t
   rw [hd_eq] at hid
+  have hL1_eq : L1 t = d * p := by linarith [hd_eq]
   have hL1_le : (d : ℤ) * (p : ℤ) ≤ 12 * (t : ℤ) + 1 := by
-    have : d * p = 12 * t + 1 := hd_eq.symm
+    have : d * p = 12 * t + 1 := hL1_eq.symm
     exact_mod_cast this.le
   have h2n : 2 * (144 : ℤ) * (n_poly t : ℤ) =
       2 * (q : ℤ) * 144 * (p : ℤ) ^ 2 + 240 * (p : ℤ) ^ 2 + 3216 * ((d : ℤ) * (p : ℤ)) - 288 := by
-    have h := congrArg (2 * ·) hid
-    nlinarith [hqeq]
+    linear_combination 2 * hid + 2 * (p : ℤ) ^ 2 * hqeq
   have hp_sq : (4096 : ℤ) * (t : ℤ) ≤ (p : ℤ) ^ 2 := by exact_mod_cast hp_big
   have ht_z : (24 : ℤ) ≤ (t : ℤ) := by exact_mod_cast ht
   have hd_pos : (0 : ℤ) ≤ (d : ℤ) * (p : ℤ) := by positivity
   refine multiplicity_choose_ge_two hp h1 ?_
   refine mod_ge_half_of_int_bounds (a2 := 144) (pow_pos hp.pos 2) (by norm_num) (q := q) ?_ ?_ <;>
-    nlinarith
+    (push_cast; nlinarith)
 
 /-- Large-Prime Lemma for Type A form `L3 t = 12 * t + 7`. -/
 theorem large_prime_L3 {t p : ℕ} (ht : 24 ≤ t) (ht6 : 6 ∣ t) (hp : p.Prime) (hp100 : 100 < p)
@@ -198,19 +206,19 @@ theorem large_prime_L3 {t p : ℕ} (ht : 24 ≤ t) (ht6 : 6 ∣ t) (hp : p.Prime
     exact_mod_cast this.symm
   have hid := id_L3 t
   rw [hd_eq] at hid
+  have hL3_eq : L3 t = d * p := by linarith [hd_eq]
   have hL3_le : (d : ℤ) * (p : ℤ) ≤ 12 * (t : ℤ) + 7 := by
-    have : d * p = 12 * t + 7 := hd_eq.symm
+    have : d * p = 12 * t + 7 := hL3_eq.symm
     exact_mod_cast this.le
   have h2n : 2 * (144 : ℤ) * (n_poly t : ℤ) =
       2 * (q : ℤ) * 144 * (p : ℤ) ^ 2 + 240 * (p : ℤ) ^ 2 - 3120 * ((d : ℤ) * (p : ℤ)) - 576 := by
-    have h := congrArg (2 * ·) hid
-    nlinarith [hqeq]
+    linear_combination 2 * hid + 2 * (p : ℤ) ^ 2 * hqeq
   have hp_sq : (4096 : ℤ) * (t : ℤ) ≤ (p : ℤ) ^ 2 := by exact_mod_cast hp_big
   have ht_z : (24 : ℤ) ≤ (t : ℤ) := by exact_mod_cast ht
   have hd_pos : (0 : ℤ) ≤ (d : ℤ) * (p : ℤ) := by positivity
   refine multiplicity_choose_ge_two hp h1 ?_
   refine mod_ge_half_of_int_bounds (a2 := 144) (pow_pos hp.pos 2) (by norm_num) (q := q) ?_ ?_ <;>
-    nlinarith
+    (push_cast; nlinarith)
 
 /-- Large-Prime Lemma for Type B form `L2 t = 22 * t + 13`. -/
 theorem large_prime_L2 {t p : ℕ} (ht : 24 ≤ t) (hp : p.Prime) (hp100 : 100 < p)
@@ -222,7 +230,7 @@ theorem large_prime_L2 {t p : ℕ} (ht : 24 ≤ t) (hp : p.Prime) (hp100 : 100 <
   have hp11_0 : p % 11 ≠ 0 := by
     intro h0
     have : 11 ∣ p := Nat.dvd_of_mod_eq_zero h0
-    have := (Nat.prime_dvd_prime_iff_eq (by norm_num : Nat.Prime 11) hp).mp this
+    have := (Nat.prime_dvd_prime_iff_eq (by decide : Nat.Prime 11) hp).mp this
     omega
   rcases hdvd with ⟨d, hd_eq⟩
   have hL2_eq : L2 t = d * p := by linarith [hd_eq]
@@ -246,14 +254,13 @@ theorem large_prime_L2 {t p : ℕ} (ht : 24 ≤ t) (hp : p.Prime) (hp100 : 100 <
   have h2n : 2 * (484 : ℤ) * (n_poly t : ℤ) =
       2 * (q : ℤ) * 484 * (p : ℤ) ^ 2 + 2 * (s : ℤ) * (p : ℤ) ^ 2 -
       5896 * ((d : ℤ) * (p : ℤ)) - 968 := by
-    have h := congrArg (2 * ·) hid
-    nlinarith [hqeq]
+    linear_combination 2 * hid + 2 * (p : ℤ) ^ 2 * hqeq
   have hp_sq : (4096 : ℤ) * (t : ℤ) ≤ (p : ℤ) ^ 2 := by exact_mod_cast hp_big
   have ht_z : (24 : ℤ) ≤ (t : ℤ) := by exact_mod_cast ht
   have hd_pos : (0 : ℤ) ≤ (d : ℤ) * (p : ℤ) := by positivity
   refine multiplicity_choose_ge_two hp h1 ?_
   refine mod_ge_half_of_int_bounds (a2 := 484) (pow_pos hp.pos 2) (by norm_num) (q := q) ?_ ?_ <;>
-    nlinarith
+    (push_cast; nlinarith)
 
 /-- Large-Prime Lemma for Type B form `L4 t = 11 * t + 1`. -/
 theorem large_prime_L4 {t p : ℕ} (ht : 24 ≤ t) (hp : p.Prime) (hp100 : 100 < p)
@@ -266,7 +273,7 @@ theorem large_prime_L4 {t p : ℕ} (ht : 24 ≤ t) (hp : p.Prime) (hp100 : 100 <
   have hp11_0 : p % 11 ≠ 0 := by
     intro h0
     have : 11 ∣ p := Nat.dvd_of_mod_eq_zero h0
-    have := (Nat.prime_dvd_prime_iff_eq (by norm_num : Nat.Prime 11) hp).mp this
+    have := (Nat.prime_dvd_prime_iff_eq (by decide : Nat.Prime 11) hp).mp this
     omega
   rcases hdvd with ⟨d, hd_eq⟩
   have hL4_eq : L4 t = d * p := by linarith [hd_eq]
@@ -290,13 +297,12 @@ theorem large_prime_L4 {t p : ℕ} (ht : 24 ≤ t) (hp : p.Prime) (hp100 : 100 <
   have h2n : 2 * (121 : ℤ) * (n_poly t : ℤ) =
       2 * (q : ℤ) * 121 * (p : ℤ) ^ 2 + 2 * (s : ℤ) * (p : ℤ) ^ 2 +
       2860 * ((d : ℤ) * (p : ℤ)) - 484 := by
-    have h := congrArg (2 * ·) hid
-    nlinarith [hqeq]
+    linear_combination 2 * hid + 2 * (p : ℤ) ^ 2 * hqeq
   have hp_sq : (4096 : ℤ) * (t : ℤ) ≤ (p : ℤ) ^ 2 := by exact_mod_cast hp_big
   have ht_z : (24 : ℤ) ≤ (t : ℤ) := by exact_mod_cast ht
   have hd_pos : (0 : ℤ) ≤ (d : ℤ) * (p : ℤ) := by positivity
   refine multiplicity_choose_ge_two hp h1 ?_
   refine mod_ge_half_of_int_bounds (a2 := 121) (pow_pos hp.pos 2) (by norm_num) (q := q) ?_ ?_ <;>
-    nlinarith
+    (push_cast; nlinarith)
 
 end Erdos727

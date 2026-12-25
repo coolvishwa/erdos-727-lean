@@ -90,7 +90,7 @@ theorem quadA_mod_bijective {p a0 M c2 m : ℕ} (hp : p.Prime) (hM : ¬(p ∣ M)
     Finset.card_image_of_injective Finset.univ hinj
   have heq : Finset.univ.image f = Finset.univ :=
     Finset.eq_of_subset_of_card_le (Finset.subset_univ _) hcard.ge
-  have hy : y ∈ Finset.univ.image f := heq ▸ Finset.mem_univ y
+  have hy : y ∈ Finset.univ.image f := by rw [heq]; exact Finset.mem_univ y
   rcases Finset.mem_image.mp hy with ⟨x, _, rfl⟩
   exact ⟨x, rfl⟩
 

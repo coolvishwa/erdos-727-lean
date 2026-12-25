@@ -254,7 +254,7 @@ theorem exists_t0 : ∃ t0 : ℕ, 24 ∣ t0 ∧
 private lemma pow_dvd_iff_le_mult {p a k : ℕ} (hp : p.Prime) (ha : a ≠ 0) :
     p ^ k ∣ a ↔ k ≤ multiplicity p a := by
   have : Fact p.Prime := ⟨hp⟩
-  rw [← ENat.coe_le_coe, multiplicity_eq_emultiplicity ha]
+  rw [← ENat.natCast_le_natCast, multiplicity_eq_emultiplicity ha]
   exact pow_dvd_iff_le_emultiplicity
 
 /-- Elementary characterization of divisibility via `multiplicity` (no extra imports). -/
