@@ -999,7 +999,7 @@ private lemma abel_sum_Icc_complex (c : ℕ → ℂ) (f : ℕ → ℝ) {a b : �
     have hins2 : Finset.Icc a m = insert m (Finset.Icc a (m - 1)) := by
       ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
     rw [hins1, Finset.sum_insert (by simp), ih, Nat.add_sub_cancel,
-        hins2, Finset.sum_insert (by simp), hdiff (m + 1) (by omega), Nat.add_sub_cancel]
+        hins2, Finset.sum_insert (by simp; omega), hdiff (m + 1) (by omega), Nat.add_sub_cancel]
     push_cast; ring
 
 private lemma abel_sum_Icc_real (c f : ℕ → ℝ) {a b : ℕ} (ha : 1 ≤ a) (hab : a ≤ b) :
@@ -1028,7 +1028,7 @@ private lemma abel_sum_Icc_real (c f : ℕ → ℝ) {a b : ℕ} (ha : 1 ≤ a) (
     have hins2 : Finset.Icc a m = insert m (Finset.Icc a (m - 1)) := by
       ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
     rw [hins1, Finset.sum_insert (by simp), ih, Nat.add_sub_cancel,
-        hins2, Finset.sum_insert (by simp), hdiff (m + 1) (by omega), Nat.add_sub_cancel]
+        hins2, Finset.sum_insert (by simp; omega), hdiff (m + 1) (by omega), Nat.add_sub_cancel]
     ring
 
 private lemma tel_Icc_sub (f : ℕ → ℝ) {a b : ℕ} (ha : 1 ≤ a) (hab : a ≤ b) :
@@ -1512,14 +1512,20 @@ private lemma mertensS_chi11_norm_le {j : ℕ} (hj1 : 1 ≤ j) (hj9 : j ≤ 9) (
         rw [hIcc, Finset.sum_insert (by simp)]
         simp only [pow_one]
         have hm_split : Finset.Icc 1 x = Finset.Icc 1 (x / p) ∪ Finset.Icc (x / p + 1) x := by
+          have hle : x / p ≤ x := Nat.div_le_self x p
           ext m; simp only [Finset.mem_Icc, Finset.mem_union]
-          set q := x / p
-          have hle : q ≤ x := Nat.div_le_self x p
-          change (1 ≤ m ∧ m ≤ x) ↔ (1 ≤ m ∧ m ≤ q) ∨ (q + 1 ≤ m ∧ m ≤ x)
-          omega
+          constructor
+          · rintro ⟨h1, h2⟩
+            rcases le_or_gt m (x / p) with h | h
+            · exact Or.inl ⟨h1, h⟩
+            · exact Or.inr ⟨h, h2⟩
+          · rintro (⟨h1, h2⟩ | ⟨h1, h2⟩)
+            · exact ⟨h1, h2.trans hle⟩
+            · exact ⟨Nat.succ_le_of_lt (Nat.lt_of_lt_of_le (Nat.zero_lt_succ _) h1), h2⟩
         have hm_disj : Disjoint (Finset.Icc 1 (x / p)) (Finset.Icc (x / p + 1) x) := by
           rw [Finset.disjoint_left]; intro m h1 h2
-          simp only [Finset.mem_Icc] at h1 h2; omega
+          simp only [Finset.mem_Icc] at h1 h2
+          exact Nat.not_lt_of_ge h1.2 (Nat.lt_of_succ_le h2.1)
         have hL_split : L_x = (∑ m ∈ Finset.Icc 1 (x / p), chi11 j m / (m : ℂ)) +
             ∑ m ∈ Finset.Icc (x / p + 1) x, chi11 j m / (m : ℂ) := by
           dsimp only [L_x]; rw [hm_split, Finset.sum_union hm_disj]
