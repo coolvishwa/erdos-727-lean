@@ -1,4 +1,5 @@
 import Erdos727.Basic
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # Large-Prime Lemma for Erdős Problem #727 (k = 2)
@@ -59,13 +60,16 @@ lemma first_carry_cond {p t j : ℕ} (hp : p.Prime) (hp100 : 100 < p)
   have hmod : (n_poly t + j) % p = 0 := Nat.mod_eq_zero_of_dvd hdvd
   have hnmod : n_poly t % p = p - j := by
     have hlt : n_poly t % p < p := Nat.mod_lt _ hp.pos
-    have hadd : (n_poly t % p + j) % p = 0 := by rwa [Nat.add_mod_left]
+    have hadd : (n_poly t % p + j) % p = 0 := by
+      rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
+      exact hmod
     by_cases h0 : n_poly t % p + j < p
     · rw [Nat.mod_eq_of_lt h0] at hadd; rcases hj with rfl | rfl <;> omega
     · have hsub : n_poly t % p + j - p < p := by rcases hj with rfl | rfl <;> omega
       have hwrap : (n_poly t % p + j) % p = n_poly t % p + j - p := by
         have hsplit : n_poly t % p + j = p + (n_poly t % p + j - p) := by omega
-        rw [hsplit, Nat.add_mod_left, Nat.mod_eq_of_lt hsub]
+        conv_lhs => rw [hsplit]
+        rw [Nat.add_mod_left, Nat.mod_eq_of_lt hsub]
       rw [hwrap] at hadd; omega
   rcases hj with rfl | rfl <;> omega
 

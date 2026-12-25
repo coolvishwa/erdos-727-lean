@@ -43,8 +43,7 @@ lemma eReal_add (x y : ℝ) : eReal (x + y) = eReal x * eReal y := by
 
 lemma eReal_int (n : ℤ) : eReal (n : ℝ) = 1 := by
   unfold eReal
-  have : 2 * ↑Real.pi * Complex.I * (n : ℂ) = (n : ℂ) * (2 * ↑Real.pi * Complex.I) := by ring
-  rw [this, Complex.exp_int_mul_two_pi_mul_I]
+  rw [Complex.ofReal_intCast, mul_comm, Complex.exp_int_mul_two_pi_mul_I]
 
 lemma norm_eReal (x : ℝ) : ‖eReal x‖ = 1 := by
   unfold eReal
@@ -57,7 +56,7 @@ lemma star_eReal (x : ℝ) : star (eReal x) = eReal (-x) := by
   change (starRingEnd ℂ) (Complex.exp _) = _
   rw [← Complex.exp_conj]
   congr 1
-  simp [map_mul, Complex.conj_I, Complex.conj_ofReal]
+  simp [map_mul, Complex.conj_I, Complex.conj_ofReal, map_ofNat]
   ring
 
 lemma eMod_add (p : ℕ) (x y : ℤ) : eMod p (x + y) = eMod p x * eMod p y := by
@@ -81,9 +80,10 @@ lemma eMod_ne_one_of_not_dvd {p : ℕ} (hp : 0 < p) {x : ℤ} (h : ¬((p : ℤ) 
   rcases heq with ⟨n, hn⟩
   have hpi : (2 * ↑Real.pi * Complex.I : ℂ) ≠ 0 := by
     simp [Real.pi_ne_zero, Complex.I_ne_zero]
-  have hr : ((x : ℝ) / (p : ℝ) : ℂ) = (n : ℂ) := by
+  have hr : ((x : ℂ) / (p : ℂ)) = (n : ℂ) := by
     apply mul_left_cancel₀ hpi
-    linear_combination hn
+    push_cast at hn
+    rw [← hn]; ring
   have hr' : (x : ℝ) / (p : ℝ) = (n : ℝ) := by exact_mod_cast hr
   have hp0 : (p : ℝ) ≠ 0 := by positivity
   have hxn : (x : ℝ) = (p : ℝ) * (n : ℝ) := by field_simp at hr'; linarith
@@ -122,13 +122,13 @@ theorem norm_quad_gauss_sum {p : ℕ} (hp : p.Prime) (hp3 : 3 ≤ p) {a b : ℤ}
   suffices hsq : G * star G = (p : ℂ) by
     have hnorm : (‖G‖ : ℝ) ^ 2 = (p : ℝ) := by
       have hc : (G * star G).re = (‖G‖ : ℝ) ^ 2 := by
+        change (G * (starRingEnd ℂ) G).re = (‖G‖ : ℝ) ^ 2
         rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, Complex.ofReal_re]
       rw [hsq] at hc
       simpa using hc.symm
     rw [← hnorm, Real.sqrt_sq (norm_nonneg G)]
   have hstar : star G = ∑ k ∈ Finset.range p, eMod p (-(a * (k : ℤ) ^ 2 + b * (k : ℤ))) := by
-    simp only [G, map_sum, eMod, star_eReal, neg_div]
-    rfl
+    simp only [G, star_sum, eMod, star_eReal, Int.cast_neg, neg_div]
   -- Expand G * star G and reindex k by shift h: j = k + h (mod p)
   have hprod : G * star G =
       ∑ k ∈ Finset.range p, ∑ j ∈ Finset.range p,
@@ -149,11 +149,28 @@ theorem norm_quad_gauss_sum {p : ℕ} (hp : p.Prime) (hp3 : 3 ≤ p) {a b : ℤ}
     · intro j1 hj1 j2 hj2 heq
       have h1 : j1 < p := Finset.mem_range.mp hj1
       have h2 : j2 < p := Finset.mem_range.mp hj2
-      omega
+      have hval : ∀ j < p, (j + p - k) % p = if k ≤ j then j - k else j + p - k := by
+        intro j hj
+        split_ifs with hkj
+        · have : j + p - k = p + (j - k) := by omega
+          rw [this, Nat.add_mod_left, Nat.mod_eq_of_lt (by omega)]
+        · exact Nat.mod_eq_of_lt (by omega)
+      rw [hval j1 h1, hval j2 h2] at heq
+      split_ifs at heq <;> omega
     · intro h hh
       have hh_lt : h < p := Finset.mem_range.mp hh
       refine ⟨(k + h) % p, Finset.mem_range.mpr (Nat.mod_lt _ hp.pos), ?_⟩
-      omega
+      by_cases hkh : k + h < p
+      · rw [Nat.mod_eq_of_lt hkh]
+        have : k + h + p - k = p + h := by omega
+        rw [this, Nat.add_mod_left, Nat.mod_eq_of_lt hh_lt]
+      · have hsub : k + h - p < p := by omega
+        have hkh_mod : (k + h) % p = k + h - p := by
+          have : k + h = p + (k + h - p) := by omega
+          conv_lhs => rw [this]
+          rw [Nat.add_mod_left, Nat.mod_eq_of_lt hsub]
+        rw [hkh_mod]
+        exact Nat.mod_eq_of_lt (by omega)
     · intro j hj
       have hj_lt : j < p := Finset.mem_range.mp hj
       set h : ℕ := (j + p - k) % p
@@ -163,7 +180,7 @@ theorem norm_quad_gauss_sum {p : ℕ} (hp : p.Prime) (hp3 : 3 ≤ p) {a b : ℤ}
                (p : ℤ) * (((j + p - k) / p : ℕ) : ℤ) - (p : ℤ) := by
           have hdm := Nat.div_add_mod (j + p - k) p
           omega
-        rw [this]; exact ⟨_, by ring⟩
+        rw [this]; exact ⟨(((j + p - k) / p : ℕ) : ℤ) - 1, by ring⟩
       have hdvd_diff : (p : ℤ) ∣
           (a * ((j : ℤ) ^ 2 - (k : ℤ) ^ 2) + b * ((j : ℤ) - (k : ℤ))) -
           (2 * a * (h : ℤ) * (k : ℤ) + (a * (h : ℤ) ^ 2 + b * (h : ℤ))) := by
@@ -198,14 +215,14 @@ theorem norm_quad_gauss_sum {p : ℕ} (hp : p.Prime) (hp3 : 3 ≤ p) {a b : ℤ}
     · simp [h0, eMod, eReal]
     · have hndvd : ¬((p : ℤ) ∣ 2 * a * (h : ℤ)) := by
         intro hd
-        have hp_int : Prime (p : ℤ) := Int.prime_iff_natAbs_prime.mpr (by simpa using hp)
-        rcases hp_int.dvd_mul.mp hd with h2a | hh_d
-        · rcases hp_int.dvd_mul.mp h2a with h2 | ha'
-          · have : p ≤ 2 := by exact_mod_cast Int.le_of_dvd (by norm_num) h2
-            omega
-          · exact ha ha'
-        · have : p ≤ h := by exact_mod_cast Int.le_of_dvd (by omega) hh_d
-          omega
+        have hnat : p ∣ 2 * a.natAbs * h := by
+          have := Int.natAbs_dvd_natAbs.mpr hd
+          simpa [Int.natAbs_mul] using this
+        rcases hp.dvd_mul.mp hnat with h2a | hh_d
+        · rcases hp.dvd_mul.mp h2a with h2 | ha'
+          · have := Nat.le_of_dvd (by norm_num) h2; omega
+          · exact ha (Int.dvd_natAbs.mp (Int.natCast_dvd_natCast.mpr ha'))
+        · have := Nat.le_of_dvd (by omega) hh_d; omega
       simp [h0, hndvd]
   rw [Finset.sum_congr rfl hinner]
   simp [hp.pos]
