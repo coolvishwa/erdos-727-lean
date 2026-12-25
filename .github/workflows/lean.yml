@@ -25,7 +25,7 @@ jobs:
 
       - name: Audit axioms and sorry usage
         run: |
-          lake env lean -c /dev/null --stdin <<'EOF'
+          lake env lean --stdin <<'EOF'
           import Erdos727
           #print axioms Erdos727.erdos_727_k2
           EOF
