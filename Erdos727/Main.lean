@@ -1001,7 +1001,8 @@ private lemma regime_c_bound {t0 : ℕ} :
     have := Real.log_le_log (Real.exp_pos _) hT_ge_exp
     rwa [Real.log_exp] at this
   have hlogT_pos : 0 < Real.log T := by
-    have := Real.log_pos (by norm_num : (1 : ℝ) < 4); positivity
+    have hlog4_pos : 0 < Real.log (4 : ℝ) := Real.log_pos (by norm_num)
+    exact lt_of_lt_of_le (by positivity) hlogT_ge_exp
   let U : ℕ → ℝ := fun p =>
     (p : ℝ) / 4 + C_2d * Real.sqrt (p : ℝ) * (Real.log (p : ℝ)) ^ 3
   set S := (Finset.range M).filter (fun u =>
@@ -1040,9 +1041,8 @@ private lemma regime_c_bound {t0 : ℕ} :
       C_2d * Real.sqrt (p : ℝ) * (Real.log (p : ℝ)) ^ 3 ≤ (1 / 16000 : ℝ) * (p : ℝ) := by
     intro p hp_mem
     have hpA : A < p := (Finset.mem_Ioc.mp (Finset.mem_filter.mp hp_mem).1).1
-    have hp_rpos : (0 : ℝ) < (p : ℝ) := by positivity
-    have hp_gt_Ta : T ^ ((1 : ℝ) / 3) < (p : ℝ) :=
-      (Nat.lt_floor_add_one _).trans_le (by exact_mod_cast hpA)
+    have hp_rpos : (0 : ℝ) < (p : ℝ) := by exact_mod_cast (by omega : 0 < p)
+    have hp_gt_Ta : T ^ ((1 : ℝ) / 3) < (p : ℝ) := Nat.lt_of_floor_lt hpA
     have hlog_p : Real.log (p : ℝ) ≤ 12 * (p : ℝ) ^ ((1 : ℝ) / 12) := by
       simpa using log_le_k_rpow (k := 12) (x := (p : ℝ)) (by norm_num) (by exact_mod_cast (by omega : 1 ≤ p))
     have hlog_nn : 0 ≤ Real.log (p : ℝ) := Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ p))
@@ -1129,7 +1129,7 @@ private lemma regime_c_bound {t0 : ℕ} :
           ≤ 4 * ((M : ℝ) / ((p : ℝ) * (p : ℝ)) * (((1 : ℝ) / 4 + 1 / 16000) * (p : ℝ))) :=
             mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hU_split (by positivity)) (by norm_num)
         _ = (M : ℝ) * (1 / (p : ℝ)) + 4 * (1 / 16000 : ℝ) * (M : ℝ) * (1 / (p : ℝ)) := by
-            field_simp [hp_rne]; ring
+            field_simp [hp_rne]
     linarith
   have hmertens : ∑ p ∈ S_c, (1 / (p : ℝ)) ≤ Real.log ((3 : ℝ) / 2) + 1 / 1000 := hTc T hT_ge_c
   have hmertens_le2 : ∑ p ∈ S_c, (1 / (p : ℝ)) ≤ 2 := by
@@ -1255,7 +1255,8 @@ private lemma regime_d_single_bound {t0 : ℕ} {m : ℕ} (hm3 : 3 ≤ m) (hm11 :
     have := Real.log_le_log (Real.exp_pos _) hT_ge_exp
     rwa [Real.log_exp] at this
   have hlogT_pos : 0 < Real.log T := by
-    have := Real.log_pos (by norm_num : (1 : ℝ) < 4); positivity
+    have hlog4_pos : 0 < Real.log (4 : ℝ) := Real.log_pos (by norm_num)
+    exact lt_of_lt_of_le (by positivity) hlogT_ge_exp
   let U : ℕ → ℝ := fun p =>
     (2 : ℝ) ^ (-(m : ℤ)) * (p : ℝ) ^ (m - 1) +
     C_m * (p : ℝ) ^ (m - 2) * (Real.log (p : ℝ)) ^ (m + 2)
@@ -1287,9 +1288,8 @@ private lemma regime_d_single_bound {t0 : ℕ} {m : ℕ} (hm3 : 3 ≤ m) (hm11 :
       C_m * (p : ℝ) ^ (m - 2) * (Real.log (p : ℝ)) ^ (m + 2) ≤ (1 / 144000 : ℝ) * (p : ℝ) ^ (m - 1) := by
     intro p hp_mem
     have hpA : A < p := (Finset.mem_Ioc.mp (Finset.mem_filter.mp hp_mem).1).1
-    have hp_rpos : (0 : ℝ) < (p : ℝ) := by positivity
-    have hp_gt_Ta : T ^ ((1 : ℝ) / ((m : ℝ) + 1)) < (p : ℝ) :=
-      (Nat.lt_floor_add_one _).trans_le (by exact_mod_cast hpA)
+    have hp_rpos : (0 : ℝ) < (p : ℝ) := by exact_mod_cast (by omega : 0 < p)
+    have hp_gt_Ta : T ^ ((1 : ℝ) / ((m : ℝ) + 1)) < (p : ℝ) := Nat.lt_of_floor_lt hpA
     have hlog_p : Real.log (p : ℝ) ≤ (2 * (m + 2) : ℝ) * (p : ℝ) ^ ((1 : ℝ) / (2 * (m + 2) : ℝ)) := by
       simpa using log_le_k_rpow (k := 2 * (m + 2)) (x := (p : ℝ)) (by omega)
         (by exact_mod_cast (by omega : 1 ≤ p))
@@ -1514,7 +1514,9 @@ private lemma regime_d_bound {t0 : ℕ} :
     have hM_le : M_of m ≤ M := (Finset.le_sup (f := M_of) hm).trans hM
     have hspec := Classical.choose_spec (regime_d_single_bound (t0 := t0) hm_pair.1 hm_pair.2)
     have hMm : Classical.choose (regime_d_single_bound (t0 := t0) hm_pair.1 hm_pair.2) ≤ M := by
-      simpa [M_of, hm_pair] using hM_le
+      dsimp only [M_of] at hM_le
+      split_ifs at hM_le
+      exact hM_le
     exact hspec M hMm
   calc (S.card : ℝ)
       ≤ ∑ m ∈ Finset.Icc (3 : ℕ) 11,
