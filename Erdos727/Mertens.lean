@@ -468,7 +468,7 @@ private lemma abel_sum_Ioc (S f : ℕ → ℝ) {A B : ℕ} (hAB : A < B) :
     ∑ k ∈ Finset.Ioc A (B - 1), S k * (f k - f (k + 1)) := by
   induction B, hAB using Nat.le_induction with
   | base =>
-    simp
+    simp; ring
   | succ m hm ih =>
     have hIoc1 : Finset.Ioc A (m + 1) = insert (m + 1) (Finset.Ioc A m) := by
       ext x; simp only [Finset.mem_Ioc, Finset.mem_insert]; omega
@@ -477,7 +477,7 @@ private lemma abel_sum_Ioc (S f : ℕ → ℝ) {A B : ℕ} (hAB : A < B) :
       ext x; simp only [Finset.mem_Ioc, Finset.mem_insert]; omega
     rw [hIoc1, Finset.sum_insert (by simp), ih]
     simp only [Nat.add_sub_cancel]
-    rw [hIoc2, Finset.sum_insert (by simp)]
+    rw [hIoc2, Finset.sum_insert (by simp; omega)]
     ring
 
 /-- Explicit Mertens' Second Theorem on `(A, B]` for all `2 ≤ A < B`:
@@ -547,7 +547,7 @@ theorem mertens_interval_bound {A B : ℕ} (hA : 2 ≤ A) (hAB : A < B) :
           have hj1 : 1 ≤ j := by omega
           ext x; simp only [Finset.mem_Ioc, Finset.mem_insert]; omega
         simp only [Nat.add_sub_cancel]
-        rw [hIoc, Finset.sum_insert (by simp), ih]
+        rw [hIoc, Finset.sum_insert (by simp; omega), ih]
         ring
     have htel_inv : ∀ m : ℕ, A + 1 ≤ m →
         ∑ k ∈ Finset.Ioc A (m - 1), (f k - f (k + 1)) =
@@ -560,7 +560,7 @@ theorem mertens_interval_bound {A B : ℕ} (hA : 2 ≤ A) (hAB : A < B) :
           have hj1 : 1 ≤ j := by omega
           ext x; simp only [Finset.mem_Ioc, Finset.mem_insert]; omega
         simp only [Nat.add_sub_cancel]
-        rw [hIoc, Finset.sum_insert (by simp), ih]
+        rw [hIoc, Finset.sum_insert (by simp; omega), ih]
         ring
     have hbound : ∑ k ∈ Finset.Ioc A (B - 1), mertensS k * (f k - f (k + 1)) ≤
         ∑ k ∈ Finset.Ioc A (B - 1),
@@ -628,6 +628,7 @@ theorem mertens_interval_bound {A B : ℕ} (hA : 2 ≤ A) (hAB : A < B) :
     (Real.log_div hlogB_pos.ne' hlogA_pos.ne').symm
   have h9B_cancel : 9 * (1 / Real.log ((A + 1 : ℕ) : ℝ) - 1 / Real.log (B : ℝ)) +
       9 / Real.log (B : ℝ) = 9 / Real.log ((A + 1 : ℕ) : ℝ) := by ring
+  have h9A_nn : 0 ≤ 9 / Real.log (A : ℝ) := by positivity
   linarith
 
 /-- Mertens' second theorem on power intervals `(T^α, T^β]`:
