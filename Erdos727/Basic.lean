@@ -2,6 +2,7 @@ import Mathlib.NumberTheory.Padics.PadicVal.Basic
 import Mathlib.Data.Nat.Choose.Basic
 import Mathlib.Data.Nat.ModEq
 import Mathlib.Data.Nat.Prime.Basic
+import Mathlib.Data.Nat.GCD.BigOperators
 import Mathlib.Data.Finset.Card
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Linarith
@@ -107,6 +108,16 @@ private lemma card_roots_linear_le_one {q a b : ℕ} (hq : q.Prime) :
     have hqr : q ∣ r1 + (q - r2) := (hq.dvd_mul.mp hdiff).resolve_left ha
     have hlt1 : r1 < q := hr1.1
     have hlt2 : r2 < q := hr2.1
+    rcases hqr with ⟨k, hk⟩
+    have hk1 : k = 1 := by
+      by_cases h0 : k = 0
+      · simp [h0] at hk; omega
+      · by_cases h1 : k = 1
+        · exact h1
+        · have : 2 ≤ k := by omega
+          have := Nat.mul_le_mul_left q this
+          omega
+    rw [hk1, mul_one] at hk
     omega
 
 private lemma card_roots_linear_avoid {q a b : ℕ} (hq : q.Prime) (h : ¬(q ∣ a ∧ q ∣ b)) :
@@ -131,16 +142,11 @@ lemma exists_good_res_mod_prime {q : ℕ} (hq : q.Prime) (hq5 : 5 ≤ q) :
     intro ⟨_, hb⟩; have := Nat.le_of_dvd (by norm_num) hb; omega)
   have h2 : S2.card ≤ 1 := card_roots_linear_avoid hq (by
     intro ⟨ha, hb⟩
-    have hq_le : q ≤ 13 := Nat.le_of_dvd (by norm_num) hb
-    have h9 : q ∣ 22 - 13 := Nat.dvd_sub ha hb
-    have : q ≤ 9 := Nat.le_of_dvd (by norm_num) h9
-    have h13 : q = 13 := (hq.eq_one_or_self_of_dvd 13 hb).resolve_left (by have := hq.two_le; omega)
-    omega)
+    have h13 : q = 13 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num : Nat.Prime 13)).mp hb
+    subst h13; norm_num at ha)
   have h3 : S3.card ≤ 1 := card_roots_linear_avoid hq (by
     intro ⟨ha, hb⟩
-    have h7 : q = 7 := by
-      have : q ∣ 7 := hb
-      exact (hq.eq_one_or_self_of_dvd 7 hb).resolve_left (by have := hq.two_le; omega)
+    have h7 : q = 7 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num : Nat.Prime 7)).mp hb
     subst h7; norm_num at ha)
   have h4 : S4.card ≤ 1 := card_roots_linear_avoid hq (by
     intro ⟨_, hb⟩; have := Nat.le_of_dvd (by norm_num) hb; omega)
@@ -211,7 +217,7 @@ theorem exists_t0 : ∃ t0 : ℕ, 24 ∣ t0 ∧
         exact (Nat.modEq_zero_iff_dvd.mp (hmod.trans (Nat.modEq_zero_iff_dvd.mpr ht1_24)))
       · intro p hp
         rcases Finset.mem_insert.mp hp with rfl | hps
-        · have hkq : k.val ≡ r [MOD q] := k.property.1
+        · have hkq : k.val ≡ r [MOD p] := k.property.1
           exact ⟨fun h => hr1 ((dvd_linear_of_modEq hkq).mp h),
                  fun h => hr2 ((dvd_linear_of_modEq hkq).mp h),
                  fun h => hr3 ((dvd_linear_of_modEq hkq).mp h),
@@ -238,17 +244,26 @@ theorem exists_t0 : ∃ t0 : ℕ, 24 ∣ t0 ∧
         · exact Or.inr h3
         · exfalso
           have h4 : p = 4 := by omega
-          subst h4; norm_num at hp
+          subst h4
+          exact (by norm_num : ¬Nat.Prime 4) hp
     rcases hp23 with rfl | rfl
     · exact h23.1
     · exact h23.2
+
+/-- Elementary helper: `p ^ k ∣ a ↔ k ≤ multiplicity p a` for prime `p` and `a ≠ 0`. -/
+private lemma pow_dvd_iff_le_mult {p a k : ℕ} (hp : p.Prime) (ha : a ≠ 0) :
+    p ^ k ∣ a ↔ k ≤ multiplicity p a := by
+  have hfin : FiniteMultiplicity p a := Nat.finiteMultiplicity_iff.mpr ⟨hp.ne_one, Nat.pos_of_ne_zero ha⟩
+  rw [multiplicity_eq_emultiplicity ha, ← ENat.coe_le_coe]
+  rw [ENat.coe_toNat (ne_top_iff_finite.mpr hfin)]
+  exact pow_dvd_iff_le_emultiplicity
 
 /-- Elementary characterization of divisibility via `multiplicity` (no extra imports). -/
 private lemma dvd_iff_forall_prime_multiplicity_le {a b : ℕ} (ha : a ≠ 0) (hb : b ≠ 0) :
     a ∣ b ↔ ∀ p, p.Prime → p ∣ a → multiplicity p a ≤ multiplicity p b := by
   constructor
   · intro h p hp _
-    haveI : Fact p.Prime := ⟨hp⟩
+    have : Fact p.Prime := ⟨hp⟩
     rcases h with ⟨c, rfl⟩
     have hc : c ≠ 0 := right_ne_zero_of_mul hb
     rw [Nat.multiplicity_mul ha hc]
@@ -259,18 +274,14 @@ private lemma dvd_iff_forall_prime_multiplicity_le {a b : ℕ} (ha : a ≠ 0) (h
       by_cases ha1 : a = 1
       · simp [ha1]
       · obtain ⟨p, hp, hpa⟩ := Nat.exists_prime_and_dvd ha1
-        haveI : Fact p.Prime := ⟨hp⟩
+        have : Fact p.Prime := ⟨hp⟩
         have hmul_le : multiplicity p a ≤ multiplicity p b := h p hp hpa
         have hpos : 0 < multiplicity p a := by
-          have : 1 ≤ multiplicity p a := by
-            by_contra hc
-            have h0 : multiplicity p a = 0 := by omega
-            have hd := pow_multiplicity_dvd p a
-            exact (not_dvd_of_lt_pow_multiplicity ha) hpa
+          have : 1 ≤ multiplicity p a := (pow_dvd_iff_le_mult hp ha).mp (by simpa using hpa)
           omega
         let k := multiplicity p a
-        have hk_dvd_a : p ^ k ∣ a := pow_multiplicity_dvd p a
-        have hk_dvd_b : p ^ k ∣ b := dvd_trans (Nat.pow_dvd_pow p hmul_le) (pow_multiplicity_dvd p b)
+        have hk_dvd_a : p ^ k ∣ a := (pow_dvd_iff_le_mult hp ha).mpr le_rfl
+        have hk_dvd_b : p ^ k ∣ b := (pow_dvd_iff_le_mult hp hb).mpr hmul_le
         rcases hk_dvd_a with ⟨a', ha'⟩
         rcases hk_dvd_b with ⟨b', hb'⟩
         have ha'_ne : a' ≠ 0 := right_ne_zero_of_mul (ha' ▸ ha)
@@ -281,22 +292,27 @@ private lemma dvd_iff_forall_prime_multiplicity_le {a b : ℕ} (ha : a ≠ 0) (h
           omega
         have hsub : ∀ q, q.Prime → q ∣ a' → multiplicity q a' ≤ multiplicity q b' := by
           intro q hq hqa'
-          haveI : Fact q.Prime := ⟨hq⟩
+          have : Fact q.Prime := ⟨hq⟩
           have hqp : q ≠ p := by
-            rintro rfl
-            have hd : p ^ (k + 1) ∣ a := by
+            intro heq
+            subst heq
+            have hd : q ^ (k + 1) ∣ a := by
               rw [ha', pow_succ]
-              exact mul_dvd_mul_left (p ^ k) hqa'
-            have hle := multiplicity_dvd_iff_le.mp hd
+              exact mul_dvd_mul_left (q ^ k) hqa'
+            have hle : k + 1 ≤ multiplicity q a := (pow_dvd_iff_le_mult hq ha).mp hd
             omega
           have hqa : q ∣ a := ha' ▸ dvd_mul_of_dvd_right hqa' (p ^ k)
           have hle := h q hq hqa
-          have hqpk : multiplicity q (p ^ k) = 0 :=
-            multiplicity_eq_zero.mpr (fun hd => hqp ((Nat.prime_dvd_prime_iff_eq hq hp).mp (hq.dvd_of_dvd_pow hd)))
+          have hqpk : multiplicity q (p ^ k) = 0 := by
+            have hnd : ¬(q ^ 1 ∣ p ^ k) := by
+              rw [pow_one]
+              exact fun hd => hqp ((Nat.prime_dvd_prime_iff_eq hq hp).mp (hq.dvd_of_dvd_pow hd))
+            have := (pow_dvd_iff_le_mult hq (pow_ne_zero k hp.ne_zero)).not.mp hnd
+            omega
           have hm_a : multiplicity q a = multiplicity q a' := by
-            rw [ha', Nat.multiplicity_mul (by positivity) ha'_ne, hqpk, zero_add]
+            rw [ha', Nat.multiplicity_mul (pow_ne_zero k hp.ne_zero) ha'_ne, hqpk, zero_add]
           have hm_b : multiplicity q b = multiplicity q b' := by
-            rw [hb', Nat.multiplicity_mul (by positivity) hb'_ne, hqpk, zero_add]
+            rw [hb', Nat.multiplicity_mul (pow_ne_zero k hp.ne_zero) hb'_ne, hqpk, zero_add]
           rwa [hm_a, hm_b] at hle
         have h_dvd' : a' ∣ b' := ih a' ha'_lt ha'_ne hb'_ne hsub
         rw [ha', hb']
@@ -325,13 +341,13 @@ theorem divisibility_iff_multiplicity (n : ℕ) :
   rw [dvd_iff_forall_prime_multiplicity_le ha_ne hb_ne]
   constructor
   · intro h p hp hdvd
-    haveI : Fact p.Prime := ⟨hp⟩
+    have : Fact p.Prime := ⟨hp⟩
     have hd_sq : p ∣ ((n + 1) * (n + 2)) ^ 2 := dvd_pow hdvd (by norm_num)
     have hle := h p hp hd_sq
     rw [Nat.multiplicity_pow] at hle
     exact hle
   · intro h p hp hd_sq
-    haveI : Fact p.Prime := ⟨hp⟩
+    have : Fact p.Prime := ⟨hp⟩
     have hdvd : p ∣ (n + 1) * (n + 2) := hp.dvd_of_dvd_pow hd_sq
     rw [Nat.multiplicity_pow]
     exact h p hp hdvd
@@ -341,7 +357,7 @@ theorem divisibility_iff_multiplicity (n : ℕ) :
 theorem multiplicity_choose_ge_card {n p m : ℕ} (hp : p.Prime) :
     ((Finset.Icc 1 m).filter (fun i => p ^ i ≤ 2 * (n % p ^ i))).card ≤
     multiplicity p (Nat.choose (2 * n) n) := by
-  haveI : Fact p.Prime := ⟨hp⟩
+  have : Fact p.Prime := ⟨hp⟩
   let b : ℕ := max (m + 1) (Nat.log p (n + n) + 1)
   have hnb : Nat.log p (n + n) < b := lt_of_lt_of_le (Nat.lt_succ_self _) (le_max_right _ _)
   have hk := multiplicity_choose' (p := p) (n := n) (k := n) (b := b) hnb
