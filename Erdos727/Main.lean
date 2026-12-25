@@ -297,6 +297,7 @@ private lemma badDigits_of_mult_lt_two {t p j m : ℕ} (hp : p.Prime) (hp100 : 1
     have : p ^ 2 ≤ 2 * (p * d + (p - j)) := by
       have hjp : j ≤ p := by omega
       zify [hjp] at h2h ⊢
+      rw [Nat.cast_sub (by omega : 1 ≤ p), Nat.cast_one] at h2h
       have hge_z : (h : ℤ) ≤ (d : ℤ) := by exact_mod_cast hge
       have hp100_z : (100 : ℤ) < (p : ℤ) := by exact_mod_cast hp100
       have hj_z : (j : ℤ) ≤ 2 := by exact_mod_cast hj_le
@@ -367,11 +368,11 @@ private lemma L_form_le (i : Fin 4) (t : ℕ) : L_form i t ≤ 22 * t + 13 := by
 private lemma L_form_dvd_add (i : Fin 4) (t : ℕ) :
     L_form i t ∣ n_poly t + (if i = 0 ∨ i = 1 then 1 else 2) := by
   fin_cases i
-  · dsimp [L_form]; rw [if_pos (Or.inl rfl), n_poly_add_one]; exact dvd_mul_right _ _
-  · dsimp [L_form]; rw [if_pos (Or.inr rfl), n_poly_add_one]; exact dvd_mul_left _ _
-  · dsimp [L_form]; rw [if_neg (by decide), n_poly_add_two]
+  · dsimp [L_form]; rw [n_poly_add_one]; exact dvd_mul_right _ _
+  · dsimp [L_form]; rw [n_poly_add_one]; exact dvd_mul_left _ _
+  · dsimp [L_form]; rw [n_poly_add_two]
     exact dvd_mul_of_dvd_left (dvd_mul_left (L3 t) 2) _
-  · dsimp [L_form]; rw [if_neg (by decide), n_poly_add_two]
+  · dsimp [L_form]; rw [n_poly_add_two]
     exact dvd_mul_left (L4 t) _
 
 private lemma not_dvd_deriv_of_dvd_Li {i : Fin 4} {p t : ℕ} (hp : p.Prime) (hp100 : 100 < p)
@@ -544,7 +545,12 @@ private lemma card_badDigits_Li_le {i : Fin 4} {p t0 M B m : ℕ} {U : ℝ}
     have hc2_nd : ¬(p ∣ 264 * Q_mod ^ 2) := by
       intro hd
       rcases hp.dvd_mul.mp hd with h264 | hq2
-      · have := Nat.le_of_dvd (by norm_num) h264; linarith
+      · rw [show (264 : ℕ) = 2 ^ 3 * (3 * 11) by norm_num] at h264
+        rcases hp.dvd_mul.mp h264 with h2 | h33
+        · have := Nat.le_of_dvd (by norm_num) (hp.dvd_of_dvd_pow h2); linarith
+        · rcases hp.dvd_mul.mp h33 with h3 | h11
+          · have := Nat.le_of_dvd (by norm_num) h3; linarith
+          · have := Nat.le_of_dvd (by norm_num) h11; linarith
       · exact not_dvd_Q_mod_of_prime_gt_100 hp hp100 (hp.dvd_of_dvd_pow hq2)
     have hfiber_le : ∀ r : ℕ, ((fiber r).card : ℝ) ≤ U := by
       intro r
@@ -732,7 +738,7 @@ private lemma regime_b_bound {t0 : ℕ} (ht0_lt : t0 < Q_mod) (ht0_24 : 24 ∣ t
     set t := t0 + u * Q_mod
     have ht_lt : t < M * Q_mod := by
       have : (u + 1) * Q_mod ≤ M * Q_mod := Nat.mul_le_mul_right Q_mod (Nat.succ_le_of_lt hu_lt)
-      linarith
+      dsimp only [t]; linarith
     have hp_hi : p ≤ ⌊22 * T⌋₊ := by
       have ht6 : 6 ∣ t := dvd_trans (by norm_num : 6 ∣ 24) (dvd_add ht0_24 (dvd_mul_of_dvd_right dvd_Q_mod_24 u))
       have hd_L : p ∣ L1 t ∨ p ∣ L2 t ∨ p ∣ L3 t ∨ p ∣ L4 t := by
@@ -783,13 +789,13 @@ private lemma regime_b_bound {t0 : ℕ} (ht0_lt : t0 < Q_mod) (ht0_24 : 24 ∣ t
     rcases hd_L with h1 | h2 | h3 | h4
     · exfalso; exact absurd (large_prime_L1 ht24 ht6 hp hp100 hp_big h1) (by omega)
     · have h11 : p % 11 = 1 ∨ p % 11 = 10 := by
-        by_contra hc; push_neg at hc
+        by_contra hc; push Not at hc
         exact absurd (large_prime_L2 ht24 hp hp100 hp_big hc.1 hc.2 h2) (by omega)
       refine Finset.mem_biUnion.mpr ⟨p, Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨hp_lo, hp_hi⟩, hp, h11⟩, ?_⟩
       exact Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨hu_r, h2⟩)
     · exfalso; exact absurd (large_prime_L3 ht24 ht6 hp hp100 hp_big h3) (by omega)
     · have h11 : p % 11 = 1 ∨ p % 11 = 10 := by
-        by_contra hc; push_neg at hc
+        by_contra hc; push Not at hc
         exact absurd (large_prime_L4 ht24 hp hp100 hp_big hc.1 hc.2 h4) (by omega)
       refine Finset.mem_biUnion.mpr ⟨p, Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨hp_lo, hp_hi⟩, hp, h11⟩, ?_⟩
       exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hu_r, h4⟩)
@@ -860,7 +866,7 @@ private lemma regime_b_bound {t0 : ℕ} (ht0_lt : t0 < Q_mod) (ht0_24 : 24 ∣ t
     have hB16 : 16 ≤ B := Nat.le_floor (by
       have hM_r : (16 : ℝ) ≤ (M : ℝ) := by exact_mod_cast hM16
       have hQ1 : (1 : ℝ) ≤ (Q_mod : ℝ) := by exact_mod_cast hQ_pos
-      dsimp only [T]; nlinarith)
+      dsimp only [T]; push_cast; nlinarith)
     have hsubB : S_b ⊆ (Finset.Iic B).filter Nat.Prime := by
       intro p hp
       simp only [S_b, Finset.mem_filter, Finset.mem_Icc, Finset.mem_Iic] at hp ⊢
