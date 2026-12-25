@@ -1531,7 +1531,6 @@ private lemma mertensS_chi11_norm_le {j : ℕ} (hj1 : 1 ≤ j) (hj9 : j ≤ 9) (
           dsimp only [L_x]; rw [hm_split, Finset.sum_union hm_disj]
         rw [hL_split]; ring
       have hLHS_eq : LHS = S_chi * L_x - E_tail + E_pow := by
-        change LHS = _
         dsimp only [LHS]
         rw [hhyp, Finset.sum_congr rfl hk_split, Finset.sum_add_distrib, Finset.sum_sub_distrib,
             ← Finset.sum_mul]
