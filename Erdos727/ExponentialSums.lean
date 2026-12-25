@@ -401,8 +401,8 @@ lemma l1_norm_twisted_interval_le {p L : ℕ} (hp : 100 < p) (hodd : p % 2 = 1)
       have h2nn := Int.emod_nonneg ((r2 : ℤ) + n) hpz.ne'
       have hmod : ((r1 : ℤ) + n) % (p : ℤ) = ((r2 : ℤ) + n) % (p : ℤ) := by omega
       have hdiv : (p : ℤ) ∣ ((r1 : ℤ) - (r2 : ℤ)) := by
-        have hdm1 : (p : ℤ) * (((r1 : ℤ) + n) / (p : ℤ)) + ((r1 : ℤ) + n) % (p : ℤ) = (r1 : ℤ) + n := by omega
-        have hdm2 : (p : ℤ) * (((r2 : ℤ) + n) / (p : ℤ)) + ((r2 : ℤ) + n) % (p : ℤ) = (r2 : ℤ) + n := by omega
+        have hdm1 := Int.mul_ediv_add_emod ((r1 : ℤ) + n) (p : ℤ)
+        have hdm2 := Int.mul_ediv_add_emod ((r2 : ℤ) + n) (p : ℤ)
         refine ⟨((r1 : ℤ) + n) / (p : ℤ) - ((r2 : ℤ) + n) / (p : ℤ), by linarith⟩
       rcases hdiv with ⟨q, hq⟩
       have : q = 0 := by nlinarith
@@ -427,7 +427,7 @@ lemma l1_norm_twisted_interval_le {p L : ℕ} (hp : 100 < p) (hodd : p % 2 = 1)
       have hs_cast : (s : ℤ) = ((r : ℤ) + n) % (p : ℤ) := Int.toNat_of_nonneg hnn
       set q : ℤ := ((r : ℤ) + n) / (p : ℤ)
       have hdm : (p : ℤ) * q + (s : ℤ) = (r : ℤ) + n := by
-        rw [hs_cast]; omega
+        rw [hs_cast]; exact Int.mul_ediv_add_emod ((r : ℤ) + n) (p : ℤ)
       have heq_sum : ∑ x ∈ Finset.range L, eReal (-(((r : ℝ) + α) * (x : ℝ)) / (p : ℝ)) =
           ∑ x ∈ Finset.range L, eReal (-(((s : ℝ) + β) * (x : ℝ)) / (p : ℝ)) := by
         refine Finset.sum_congr rfl fun x _ => ?_
@@ -487,8 +487,8 @@ lemma l1_norm_twisted_interval_le {p L : ℕ} (hp : 100 < p) (hodd : p % 2 = 1)
     have hu_le : |θ - (0 : ℤ)| ≤ 1 / 2 := by
       rw [hθ_abs, div_le_iff₀ hp_pos]
       have hs_real : (s : ℝ) ≤ ((p : ℝ) - 3) / 2 := by
-        have : 2 * s ≤ p - 3 := by omega
-        have : (2 * s : ℝ) ≤ (p : ℝ) - 3 := by exact_mod_cast this
+        have hle : 2 * s + 3 ≤ p := by omega
+        have hcast : (2 : ℝ) * (s : ℝ) + 3 ≤ (p : ℝ) := by exact_mod_cast hle
         linarith
       linarith
     have hgb := norm_sum_eReal_le L θ 0 hu_pos hu_le
@@ -511,6 +511,8 @@ lemma l1_norm_twisted_interval_le {p L : ℕ} (hp : 100 < p) (hodd : p % 2 = 1)
       ∑ m ∈ Finset.Icc 1 H, (1 : ℝ) / (2 * (m : ℝ)) := by
     have hbij : ∑ s ∈ Finset.Icc (mid + 1) (p - 2), F ((s : ℝ) + β) =
         ∑ m ∈ Finset.Icc 1 H, F (((p - 1 - m : ℕ) : ℝ) + β) := by
+      have hp_eq : p = 2 * mid + 1 := by omega
+      have hH_eq : H = mid - 1 := by omega
       refine Finset.sum_bij (fun s _ => p - 1 - s) ?_ ?_ ?_ ?_
       · intro s hs; rcases Finset.mem_Icc.mp hs with ⟨h1, h2⟩; exact Finset.mem_Icc.mpr (by omega)
       · intro s1 hs1 s2 hs2 heq
@@ -532,15 +534,17 @@ lemma l1_norm_twisted_interval_le {p L : ℕ} (hp : 100 < p) (hodd : p % 2 = 1)
       linarith
     have hdiff : θ - ((-1 : ℤ) : ℝ) = ((m : ℝ) + (1 - β)) / (p : ℝ) := by
       dsimp only [θ]; rw [hs_eq]; push_cast; field_simp [hp_ne]; ring
+    have hmb_pos : (0 : ℝ) < (m : ℝ) + (1 - β) :=
+      add_pos (by positivity) (by linarith)
     have hθ_abs : |θ - ((-1 : ℤ) : ℝ)| = ((m : ℝ) + (1 - β)) / (p : ℝ) := by
-      rw [hdiff]; exact abs_of_pos (by have : (0 : ℝ) < (m : ℝ) := by positivity; positivity)
+      rw [hdiff]; exact abs_of_pos (div_pos hmb_pos hp_pos)
     have hu_pos : 0 < |θ - ((-1 : ℤ) : ℝ)| := by
-      rw [hθ_abs]; have : (0 : ℝ) < (m : ℝ) := by positivity; positivity
+      rw [hθ_abs]; exact div_pos hmb_pos hp_pos
     have hu_le : |θ - ((-1 : ℤ) : ℝ)| ≤ 1 / 2 := by
       rw [hθ_abs, div_le_iff₀ hp_pos]
       have hm_real : (m : ℝ) ≤ ((p : ℝ) - 3) / 2 := by
-        have : 2 * m ≤ p - 3 := by omega
-        have : (2 * m : ℝ) ≤ (p : ℝ) - 3 := by exact_mod_cast this
+        have hle : 2 * m + 3 ≤ p := by omega
+        have hcast : (2 : ℝ) * (m : ℝ) + 3 ≤ (p : ℝ) := by exact_mod_cast hle
         linarith
       linarith
     have hgb := norm_sum_eReal_le L θ (-1) hu_pos hu_le
@@ -551,8 +555,6 @@ lemma l1_norm_twisted_interval_le {p L : ℕ} (hp : 100 < p) (hodd : p % 2 = 1)
       dsimp only [θ]; exact congrArg eReal (by ring)
     dsimp only [F]
     rw [hsum_eq, norm_mul, one_div, norm_inv, Complex.norm_natCast]
-    have hmb_pos : (0 : ℝ) < (m : ℝ) + (1 - β) := by
-      have : (0 : ℝ) < (m : ℝ) := by positivity; linarith
     calc (p : ℝ)⁻¹ * ‖∑ x ∈ Finset.range L, eReal (θ * (x : ℝ))‖
         ≤ (p : ℝ)⁻¹ * (1 / (2 * (((m : ℝ) + (1 - β)) / (p : ℝ)))) :=
           mul_le_mul_of_nonneg_left hgb (by positivity)
@@ -589,7 +591,7 @@ lemma fourier_inversion_range {p : ℕ} (hp : 0 < p) (f : ℕ → ℂ) {x : ℕ}
             ∑ y ∈ Finset.range p, f y * eMod p (((x : ℤ) - (y : ℤ)) * (r : ℤ)) := by
           refine Finset.sum_congr rfl fun r _ => ?_
           rw [mul_assoc, Finset.sum_mul]
-          congr 1
+          refine congrArg ((1 / (p : ℂ)) * ·) ?_
           refine Finset.sum_congr rfl fun y _ => ?_
           rw [mul_assoc, ← eMod_add]
           exact congrArg (fun t : ℤ => f y * eMod p t) (by ring)
@@ -601,7 +603,8 @@ lemma fourier_inversion_range {p : ℕ} (hp : 0 < p) (f : ℕ → ℂ) {x : ℕ}
           rw [Finset.sum_comm]
       _ = (1 / (p : ℂ)) * ∑ y ∈ Finset.range p, f y *
             ∑ r ∈ Finset.range p, eMod p (((x : ℤ) - (y : ℤ)) * (r : ℤ)) := by
-          congr 1; refine Finset.sum_congr rfl fun y _ => (Finset.mul_sum ..).symm
+          refine congrArg ((1 / (p : ℂ)) * ·) ?_
+          refine Finset.sum_congr rfl fun y _ => (Finset.mul_sum ..).symm
   rw [h1]
   have hinner : ∀ y ∈ Finset.range p,
       f y * ∑ r ∈ Finset.range p, eMod p (((x : ℤ) - (y : ℤ)) * (r : ℤ)) =
@@ -667,8 +670,7 @@ lemma sum_range_mul_decomp {α : Type*} [AddCommMonoid α] {a b : ℕ} (ha : 0 <
       · rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hjl.1]
       · rw [Nat.add_mul_div_left j ℓ ha, Nat.div_eq_of_lt hjl.1, zero_add]
   · intro k _
-    have hdm := Nat.div_add_mod k a
-    exact congrArg f (by omega)
+    exact congrArg f (by dsimp only; rw [add_comm]; exact Nat.div_add_mod k a)
 
 /-- Elementary inequality: `(1 + x)^k ≤ 1 + 2 * k * x` for `k ≤ 10` and `0 ≤ x ≤ 1/100`. -/
 lemma one_add_pow_le_linear {k : ℕ} (hk : k ≤ 10) {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ 1 / 100) :
@@ -905,7 +907,9 @@ theorem regime_c_block_bound :
           have hdm := Nat.div_add_mod (q0 + M * j) p
           have hz : (d1 j : ℤ) - ((q0 : ℤ) + (M : ℤ) * (j : ℤ)) =
               -(p : ℤ) * (((q0 + M * j) / p : ℕ) : ℤ) := by
-            rw [hd1_eq]; omega
+            have hdm_z : (p : ℤ) * (((q0 + M * j) / p : ℕ) : ℤ) + (((q0 + M * j) % p : ℕ) : ℤ) =
+                (q0 : ℤ) + (M : ℤ) * (j : ℤ) := by exact_mod_cast hdm
+            rw [hd1_eq]; linarith
           refine ⟨-(r : ℤ) * (((q0 + M * j) / p : ℕ) : ℤ), ?_⟩
           rw [← mul_sub, hz]; ring
         rw [he_d1]
@@ -1031,9 +1035,10 @@ theorem regime_c_block_bound :
     have hc := hcard_c
     rw [hexpand, hmain_eq] at hc
     have hre := congrArg Complex.re hc
-    simpa [Complex.ofReal_re] using hre
+    rw [Complex.add_re, Complex.ofReal_re] at hre
+    simpa only [Complex.natCast_re] using hre
   rw [hreal_eq]
-  linarith [(Complex.abs_re_le_norm E).trans hE_norm]
+  linarith [(le_abs_self E.re).trans ((Complex.abs_re_le_norm E).trans hE_norm)]
 
 /-- Unified `m`-digit geometric-series block bound (regime d, `3 ≤ m ≤ 11`):
     over any complete block `k ∈ [0, p^(m-1))` of `quadA a0 M_tilde c2 p k` with `p ∤ M_tilde`
@@ -1286,12 +1291,14 @@ theorem regime_d_block_bound (m : ℕ) (hm3 : 3 ≤ m) (hm11 : m ≤ 11) :
       (((p - 1) / 2 : ℕ) : ℝ) * (((p + 1) / 2 : ℕ) : ℝ) ^ (m - 1) / (p : ℝ) ≤
       (2 : ℝ) ^ (-(m : ℤ)) * (p : ℝ) ^ (m - 1) + 20 * (p : ℝ) ^ (m - 2) := by
     have hm1_r : (((p - 1) / 2 : ℕ) : ℝ) ≤ (p : ℝ) / 2 := by
-      have : 2 * ((p - 1) / 2) ≤ p := by omega
-      have : (2 * ((p - 1) / 2) : ℝ) ≤ (p : ℝ) := by exact_mod_cast this
+      have hnat : 2 * ((p - 1) / 2) ≤ p := by omega
+      have hcast : (2 : ℝ) * (((p - 1) / 2 : ℕ) : ℝ) ≤ (p : ℝ) := by
+        rw [← Nat.cast_ofNat, ← Nat.cast_mul]; exact Nat.cast_le.mpr hnat
       linarith
     have hm2_r : (((p + 1) / 2 : ℕ) : ℝ) = ((p : ℝ) / 2) * (1 + 1 / (p : ℝ)) := by
-      have : 2 * ((p + 1) / 2) = p + 1 := by omega
-      have : 2 * (((p + 1) / 2 : ℕ) : ℝ) = (p : ℝ) + 1 := by exact_mod_cast this
+      have hnat : 2 * ((p + 1) / 2) = p + 1 := by omega
+      have hcast : (2 : ℝ) * (((p + 1) / 2 : ℕ) : ℝ) = (p : ℝ) + 1 := by
+        rw [← Nat.cast_ofNat, ← Nat.cast_mul, hnat, Nat.cast_add, Nat.cast_one]
       field_simp [hp_rne]; linarith
     have h1x_le : (1 + 1 / (p : ℝ)) ^ (m - 1) ≤ 1 + 20 / (p : ℝ) := by
       have hx0 : (0 : ℝ) ≤ 1 / (p : ℝ) := by positivity
@@ -1300,7 +1307,9 @@ theorem regime_d_block_bound (m : ℕ) (hm3 : 3 ≤ m) (hm11 : m ≤ 11) :
       have hlin := one_add_pow_le_linear (k := m - 1) (by omega) hx0 hx1
       have hmk : 2 * ((m - 1 : ℕ) : ℝ) ≤ 20 := by
         exact_mod_cast (show 2 * (m - 1) ≤ 20 by omega)
-      nlinarith
+      have hmul : 2 * ((m - 1 : ℕ) : ℝ) * (1 / (p : ℝ)) ≤ 20 * (1 / (p : ℝ)) :=
+        mul_le_mul_of_nonneg_right hmk hx0
+      linarith
     have h2m : (2 : ℝ) ^ (-(m : ℤ)) = ((1 : ℝ) / 2) ^ m := by
       rw [zpow_neg, zpow_natCast, one_div, inv_pow]
     have hpow_p : (p : ℝ) ^ (m - 1) = (p : ℝ) ^ (m - 2) * (p : ℝ) := by
@@ -1320,7 +1329,7 @@ theorem regime_d_block_bound (m : ℕ) (hm3 : 3 ≤ m) (hm11 : m ≤ 11) :
       _ ≤ ((1 : ℝ) / 2) ^ m * (p : ℝ) ^ (m - 1) * (1 + 20 / (p : ℝ)) := by gcongr
       _ = (2 : ℝ) ^ (-(m : ℤ)) * (p : ℝ) ^ (m - 1) +
             ((1 : ℝ) / 2) ^ m * (20 * (p : ℝ) ^ (m - 2)) := by
-          rw [h2m, hpow_p]; field_simp [hp_rne]; ring
+          rw [h2m, hpow_p]; field_simp [hp_rne]
       _ ≤ (2 : ℝ) ^ (-(m : ℤ)) * (p : ℝ) ^ (m - 1) + 20 * (p : ℝ) ^ (m - 2) := by
           have hhalf_le : ((1 : ℝ) / 2) ^ m ≤ 1 := by
             exact pow_le_one₀ (by norm_num) (by norm_num)
@@ -1403,7 +1412,7 @@ theorem regime_d_block_bound (m : ℕ) (hm3 : 3 ≤ m) (hm11 : m ≤ 11) :
           rw [← eMod_eq_of_dvd_sub hp_pos hdvd_dm, hB_div_pm1]
           apply eMod_eq_of_dvd_sub hp_pos
           rcases hdvd_dm0 with ⟨q, hq⟩
-          exact ⟨q, by push_cast; linarith⟩
+          exact ⟨q, by simp only [Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat]; linarith⟩
         rw [he_dm]
         have hdm_carry : (p : ℝ) * (((dm1_0 j + M_tilde * ℓ) / p : ℕ) : ℝ) + (dm1 j ℓ : ℝ) =
             (dm1_0 j : ℝ) + (M_tilde : ℝ) * (ℓ : ℝ) := by
@@ -1423,7 +1432,8 @@ theorem regime_d_block_bound (m : ℕ) (hm3 : 3 ≤ m) (hm11 : m ≤ 11) :
                 (h : ℝ) * (M_tilde : ℝ) / ((p : ℝ) ^ 2) * (ℓ : ℝ))) := by
           dsimp only [g, eMod]; rw [harg, eReal_add, eReal_add]; ring
         rw [hfac_ℓ]
-        congr 1
+        refine congrArg (eReal ((h : ℝ) * (dm_0 j : ℝ) / (p : ℝ) +
+          (h : ℝ) * (dm1_0 j : ℝ) / ((p : ℝ) ^ 2)) * ·) ?_
         rw [fourier_inversion_range hp_pos g (Nat.mod_lt _ hp_pos), Finset.sum_mul]
         refine Finset.sum_congr rfl fun r _ => ?_
         have he_dm1 : eMod p ((r : ℤ) * (dm1 j ℓ : ℤ)) =
@@ -1432,7 +1442,10 @@ theorem regime_d_block_bound (m : ℕ) (hm3 : 3 ≤ m) (hm11 : m ≤ 11) :
           have hdm := Nat.div_add_mod (dm1_0 j + M_tilde * ℓ) p
           have hz : (dm1 j ℓ : ℤ) - ((dm1_0 j : ℤ) + (M_tilde : ℤ) * (ℓ : ℤ)) =
               -(p : ℤ) * (((dm1_0 j + M_tilde * ℓ) / p : ℕ) : ℤ) := by
-            dsimp only [dm1]; omega
+            have hdm_z : (p : ℤ) * (((dm1_0 j + M_tilde * ℓ) / p : ℕ) : ℤ) +
+                (((dm1_0 j + M_tilde * ℓ) % p : ℕ) : ℤ) =
+                (dm1_0 j : ℤ) + (M_tilde : ℤ) * (ℓ : ℤ) := by exact_mod_cast hdm
+            dsimp only [dm1]; linarith
           refine ⟨-(r : ℤ) * (((dm1_0 j + M_tilde * ℓ) / p : ℕ) : ℤ), ?_⟩
           rw [← mul_sub, hz]; ring
         rw [he_dm1]
@@ -1457,7 +1470,9 @@ theorem regime_d_block_bound (m : ℕ) (hm3 : 3 ≤ m) (hm11 : m ≤ 11) :
                   (h : ℝ) * (M_tilde : ℝ) / ((p : ℝ) ^ 2) * (ℓ : ℝ))) := by rw [he_comb]
           _ = _ := by ring
       rw [Finset.sum_congr rfl hterm, ← Finset.mul_sum, Finset.sum_comm]
-      congr 1; refine Finset.sum_congr rfl fun r _ => (Finset.mul_sum ..).symm
+      refine congrArg (eReal ((h : ℝ) * (dm_0 j : ℝ) / (p : ℝ) +
+        (h : ℝ) * (dm1_0 j : ℝ) / ((p : ℝ) ^ 2)) * ·) ?_
+      refine Finset.sum_congr rfl fun r _ => (Finset.mul_sum ..).symm
     -- Bound the sum over j of ‖S_ℓ(j, r)‖ for each r
     have hS_bound : ∀ r : ℕ,
         ∑ j ∈ Finset.range pm2,
@@ -1618,14 +1633,15 @@ theorem regime_d_block_bound (m : ℕ) (hm3 : 3 ≤ m) (hm11 : m ≤ 11) :
     have hc := hcard_c
     rw [hmain_eq] at hc
     have hre := congrArg Complex.re hc
-    simpa [Complex.ofReal_re] using hre
+    rw [Complex.add_re, Complex.ofReal_re] at hre
+    simpa only [Complex.natCast_re] using hre
   have hlog_pow3 : (Real.log (p : ℝ)) ^ 3 ≤ (Real.log (p : ℝ)) ^ (m + 2) :=
     pow_le_pow_right₀ hlog_ge1 (by omega)
   have hlog_pow0 : (1 : ℝ) ≤ (Real.log (p : ℝ)) ^ (m + 2) :=
     one_le_pow₀ hlog_ge1
   rw [hreal_eq]
   have hE_re : E.re ≤ 8 * (p : ℝ) ^ (m - 2) * (Real.log (p : ℝ)) ^ 3 :=
-    (Complex.abs_re_le_norm E).trans hE_norm
+    (le_abs_self E.re).trans ((Complex.abs_re_le_norm E).trans hE_norm)
   have hpm2_nn : (0 : ℝ) ≤ (p : ℝ) ^ (m - 2) := by positivity
   nlinarith
 
