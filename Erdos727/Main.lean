@@ -1543,11 +1543,13 @@ private lemma one_add_pow_le_inv_sub {x : ℝ} {k : ℕ} (hx0 : 0 ≤ x) (hkx : 
   · have hx_lt1 : x < 1 := by
       have hk1 : (1 : ℝ) ≤ (k : ℝ) := by exact_mod_cast (Nat.pos_of_ne_zero hk0)
       nlinarith
-    have hbern : 1 - (k : ℝ) * x ≤ (1 - x) ^ k := by
-      induction k with
-      | zero => simp
+    have hbern : ∀ n : ℕ, (n : ℝ) * x < 1 → 1 - (n : ℝ) * x ≤ (1 - x) ^ n := by
+      intro n
+      induction n with
+      | zero => intro _; simp
       | succ n ih =>
-        have hnx : (n : ℝ) * x < 1 := by push_cast at hkx; linarith
+        intro hnx1
+        have hnx : (n : ℝ) * x < 1 := by push_cast at hnx1; linarith
         have hn := ih hnx
         calc 1 - ((n + 1 : ℕ) : ℝ) * x
             ≤ (1 - (n : ℝ) * x) * (1 - x) := by
@@ -1558,7 +1560,7 @@ private lemma one_add_pow_le_inv_sub {x : ℝ} {k : ℕ} (hx0 : 0 ≤ x) (hkx : 
       refine pow_le_one₀ (by nlinarith) ?_
       nlinarith [sq_nonneg x]
     calc (1 + x) ^ k * (1 - (k : ℝ) * x)
-        ≤ (1 + x) ^ k * (1 - x) ^ k := mul_le_mul_of_nonneg_left hbern (by positivity)
+        ≤ (1 + x) ^ k * (1 - x) ^ k := mul_le_mul_of_nonneg_left (hbern k hkx) (by positivity)
       _ = ((1 + x) * (1 - x)) ^ k := by rw [← mul_pow]
       _ ≤ 1 := hprod_le1
 
@@ -1624,7 +1626,7 @@ private lemma regime_e_bound {t0 : ℕ} :
   set R : ℕ := ⌊T ^ ((1 : ℝ) / 12)⌋₊
   set Mlog : ℕ := ⌊Real.log (M : ℝ)⌋₊
   set S_e : Finset ℕ := (Finset.Ioc L R).filter Nat.Prime
-  have hL_ge100 : 100 ≤ L := Nat.le_floor (by nlinarith)
+  have hL_ge100 : 100 ≤ L := Nat.le_floor (by push_cast; nlinarith)
   have hlogL_ge : (2700 : ℝ) ≤ Real.log (L : ℝ) := by
     have hL_gt : (Real.log T) ^ 2 - 1 < (L : ℝ) := Nat.sub_one_lt_floor _
     have hL_half : (Real.log T) ^ 2 / 2 ≤ (L : ℝ) := by nlinarith
@@ -1666,7 +1668,10 @@ private lemma regime_e_bound {t0 : ℕ} :
     have hhi : Nat.log p M - 1 ≤ Mlog := by
       have hp_pow : p ^ Nat.log p M ≤ M := Nat.pow_log_le_self p hM_pos.ne'
       have hlog_p_ge1 : (1 : ℝ) ≤ Real.log (p : ℝ) := by
-        have := Real.log_le_log (Real.exp_pos 1) (by linarith [Real.exp_one_lt_d9, show (100 : ℝ) < (p : ℝ) by exact_mod_cast hp100])
+        have h1p : Real.exp 1 ≤ (p : ℝ) := by
+          have : (100 : ℝ) < (p : ℝ) := by exact_mod_cast hp100
+          linarith [Real.exp_one_lt_d9]
+        have := Real.log_le_log (Real.exp_pos 1) h1p
         rwa [Real.log_exp] at this
       have hle_r : (Nat.log p M : ℝ) ≤ Real.log (M : ℝ) := by
         calc (Nat.log p M : ℝ)
@@ -1675,7 +1680,7 @@ private lemma regime_e_bound {t0 : ℕ} :
           _ ≤ Real.log (M : ℝ) := Real.log_le_log (by positivity) (by exact_mod_cast hp_pow)
       exact (Nat.sub_le _ 1).trans (Nat.le_floor hle_r)
     exact ⟨h10, hhi⟩
-  have h10_le_Mlog : 10 ≤ Mlog := Nat.le_floor (by linarith)
+  have h10_le_Mlog : 10 ≤ Mlog := Nat.le_floor (by push_cast; linarith)
   set S := (Finset.range M).filter (fun u =>
     ∃ p : ℕ, p.Prime ∧ L < p ∧ p ≤ R ∧
       p ∣ (n_poly (t0 + u * Q_mod) + 1) * (n_poly (t0 + u * Q_mod) + 2) ∧
@@ -1784,7 +1789,7 @@ private lemma regime_e_bound {t0 : ℕ} :
       have hc := card_badDigits_Li_le (i := i) (p := p) (t0 := t0) (M := M) (B := p ^ m) (m := m)
         hp hp100 (pow_pos hp.pos m) hU_nn hblock
       have h1_le : (1 : ℝ) ≤ (M : ℝ) / ((p : ℝ) * ((p ^ m : ℕ) : ℝ)) := by
-        rw [le_div_iff₀ (by positivity)]
+        rw [le_div_iff₀ (by positivity), one_mul]
         have : p * p ^ m ≤ M := by rwa [← pow_succ']
         exact_mod_cast this
       have hpow_ne : (p : ℝ) ^ m ≠ 0 := pow_ne_zero m hp_rpos.ne'
@@ -1856,7 +1861,7 @@ private lemma regime_e_bound {t0 : ℕ} :
               _ = (M : ℝ) := by
                   rw [← Real.rpow_natCast _ (m + 2), ← Real.rpow_mul hM_rpos.le]
                   push_cast
-                  rw [mul_one_div_cancel (by positivity : (m : ℝ) + 2 ≠ 0), Real.rpow_one]
+                  rw [one_div_mul_cancel (by positivity : (m : ℝ) + 2 ≠ 0), Real.rpow_one]
           have : (M : ℝ) < (p : ℝ) ^ (m + 2 : ℕ) := by exact_mod_cast hM_lt_p
           linarith
         have hp_le_Bm : p ≤ B_m := by
@@ -1883,19 +1888,19 @@ private lemma regime_e_bound {t0 : ℕ} :
       have hlogA_lo : (99 / 100 : ℝ) * (Real.log (M : ℝ) / ((m : ℝ) + 2)) ≤ Real.log (A_m : ℝ) := by
         have hM2_ge2 : (2 : ℝ) ≤ (M : ℝ) ^ ((1 : ℝ) / ((m : ℝ) + 2)) := by
           rw [← Real.log_le_log_iff (by norm_num) (Real.rpow_pos_of_pos hM_rpos _),
-              Real.log_rpow hM_rpos]
+              Real.log_rpow hM_rpos, one_div_mul_eq_div]
           have hln2 : Real.log (2 : ℝ) < 1 := by linarith [Real.log_two_lt_d9]
           have h1 : 2500 * ((m : ℝ) + 2) ≤ Real.log (M : ℝ) :=
             (le_div_iff₀ (by positivity)).mp hlogM_m2_ge
           have h2 : Real.log (2 : ℝ) * ((m : ℝ) + 2) ≤ Real.log (M : ℝ) := by nlinarith
           have h3 : Real.log (2 : ℝ) ≤ Real.log (M : ℝ) / ((m : ℝ) + 2) :=
             (le_div_iff₀ (by positivity)).mpr h2
-          linarith
+          exact h3
         have hfl_half : (M : ℝ) ^ ((1 : ℝ) / ((m : ℝ) + 2)) / 2 ≤ (A_m : ℝ) := by
           have h1 : (M : ℝ) ^ ((1 : ℝ) / ((m : ℝ) + 2)) - 1 <
               ((⌊(M : ℝ) ^ ((1 : ℝ) / ((m : ℝ) + 2))⌋₊ : ℕ) : ℝ) := Nat.sub_one_lt_floor _
-          have h2 : ((⌊(M : ℝ) ^ ((1 : ℝ) / ((m : ℝ) + 2))⌋₊ : ℕ) : ℝ) ≤ (A_m : ℝ) := by
-            exact_mod_cast le_max_right L _
+          have h2 : ((⌊(M : ℝ) ^ ((1 : ℝ) / ((m : ℝ) + 2))⌋₊ : ℕ) : ℝ) ≤ (A_m : ℝ) :=
+            Nat.cast_le.mpr (le_max_right L _)
           linarith
         have h3 := Real.log_le_log (by positivity : (0 : ℝ) < (M : ℝ) ^ ((1 : ℝ) / ((m : ℝ) + 2)) / 2) hfl_half
         rw [Real.log_div (Real.rpow_pos_of_pos hM_rpos _).ne' (by norm_num),
@@ -1990,7 +1995,10 @@ private lemma regime_f_bound {t0 : ℕ} :
     have : (0 : ℝ) < (4 * 1408 : ℝ) ^ 4 := by positivity
     linarith
   have hloglogT_ge1 : (1 : ℝ) ≤ Real.log (Real.log T) := by
-    have h := Real.log_le_log (Real.exp_pos 1) (by linarith [Real.exp_one_lt_d9])
+    have he_le : Real.exp 1 ≤ Real.log T := by
+      have h1 : (2.72 : ℝ) ≤ (4 * 1408 : ℝ) ^ 4 := by norm_num
+      linarith [Real.exp_one_lt_d9]
+    have h := Real.log_le_log (Real.exp_pos 1) he_le
     rwa [Real.log_exp] at h
   set m0 : ℕ := ⌈10 * Real.log (Real.log T)⌉₊
   have hm0_pos : 1 ≤ m0 := by
@@ -2136,7 +2144,7 @@ private lemma regime_f_bound {t0 : ℕ} :
             p ∣ L_form i (t0 + u * Q_mod) ∧ badDigits p m0 (n_poly (t0 + u * Q_mod) / p))).card : ℝ)
         ≤ ∑ _i : Fin 4, ((M : ℝ) / (Real.log T) ^ 5 + Real.sqrt (M : ℝ)) :=
           Finset.sum_le_sum fun i _ => hsingle i
-      _ = 4 * ((M : ℝ) / (Real.log T) ^ 5 + Real.sqrt (M : ℝ)) := by simp
+      _ = 4 * ((M : ℝ) / (Real.log T) ^ 5 + Real.sqrt (M : ℝ)) := by simp; ring
   have hSf_card : (S_f.card : ℝ) ≤ (Real.log T) ^ 2 := by
     have hsubB : S_f ⊆ Finset.Ioc 100 B := Finset.filter_subset _ _
     have h1 : S_f.card ≤ B := (Finset.card_le_card hsubB).trans (by rw [Nat.card_Ioc]; omega)
@@ -2389,8 +2397,10 @@ theorem exists_positive_proportion_solutions :
         by_cases h1 : p ∣ n_poly t + 1
         · left
           have hnd2 : ¬(p ∣ n_poly t + 2) := fun h2 => by
-            have := Nat.le_of_dvd (by norm_num) (hcop.dvd_of_dvd_mul_left (by
-              have := hcop.gcd_eq_one; exact (Nat.dvd_gcd h1 h2)))
+            have hg : p ∣ 1 := by
+              have := Nat.dvd_gcd h1 h2
+              rwa [hcop.gcd_eq_one] at this
+            have := Nat.le_of_dvd (by norm_num) hg
             omega
           exact ((hp.coprime_iff_not_dvd.mpr hnd2).pow_left 2).dvd_of_dvd_mul_right hsq
         · right
