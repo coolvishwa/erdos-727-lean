@@ -629,6 +629,7 @@ theorem mertens_interval_bound {A B : ℕ} (hA : 2 ≤ A) (hAB : A < B) :
   have h9B_cancel : 9 * (1 / Real.log ((A + 1 : ℕ) : ℝ) - 1 / Real.log (B : ℝ)) +
       9 / Real.log (B : ℝ) = 9 / Real.log ((A + 1 : ℕ) : ℝ) := by ring
   have h9A_nn : 0 ≤ 9 / Real.log (A : ℝ) := by positivity
+  have h27 : 27 / Real.log (A : ℝ) = 3 * (9 / Real.log (A : ℝ)) := by ring
   linarith
 
 /-- Mertens' second theorem on power intervals `(T^α, T^β]`:
