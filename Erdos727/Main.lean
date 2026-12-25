@@ -1327,7 +1327,8 @@ private lemma regime_d_single_bound {t0 : ℕ} {m : ℕ} (hm3 : 3 ≤ m) (hm11 :
   have h2m_le : (4 : ℝ) * (2 : ℝ) ^ (-(m : ℤ)) ≤ (1 / 2 : ℝ) := by
     have hle : (2 : ℝ) ^ (-(m : ℤ)) ≤ (2 : ℝ) ^ (-(3 : ℤ)) :=
       zpow_le_zpow_right₀ (by norm_num) (by omega)
-    norm_num at hle; linarith
+    have h3 : (2 : ℝ) ^ (-(3 : ℤ)) = (1 / 8 : ℝ) := by norm_num
+    linarith
   have hterm : ∀ p ∈ S_m,
       ∑ i : Fin 4,
         (((Finset.range M).filter (fun u =>
