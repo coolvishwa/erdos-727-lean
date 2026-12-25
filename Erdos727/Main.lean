@@ -1920,7 +1920,9 @@ private lemma regime_e_bound {t0 : ℕ} :
         have h1 : Real.log (M : ℝ) / ((m : ℝ) + 1) ≤ (12 / 11 : ℝ) * (Real.log (M : ℝ) / ((m : ℝ) + 2)) := by
           rw [div_le_iff₀ (by positivity : (0 : ℝ) < (m : ℝ) + 1)]
           have hrew : (12 / 11 : ℝ) * (Real.log (M : ℝ) / ((m : ℝ) + 2)) * ((m : ℝ) + 1) =
-              Real.log (M : ℝ) * ((12 * ((m : ℝ) + 1)) / (11 * ((m : ℝ) + 2))) := by ring
+              Real.log (M : ℝ) * ((12 * ((m : ℝ) + 1)) / (11 * ((m : ℝ) + 2))) := by
+            have hm2_ne : (m : ℝ) + 2 ≠ 0 := by positivity
+            field_simp [hm2_ne]
           rw [hrew]
           refine le_mul_of_one_le_right (by linarith) ?_
           rw [one_le_div (by positivity)]; linarith
