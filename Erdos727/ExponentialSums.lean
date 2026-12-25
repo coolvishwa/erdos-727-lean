@@ -521,8 +521,8 @@ lemma l1_norm_twisted_interval_le {p L : ℕ} (hp : 100 < p) (hodd : p % 2 = 1)
         omega
       · intro m hm; rcases Finset.mem_Icc.mp hm with ⟨h1, h2⟩
         refine ⟨p - 1 - m, Finset.mem_Icc.mpr (by omega), by omega⟩
-      · intro s hs; rcases Finset.mem_Icc.mp hs with ⟨_, _⟩
-        congr 2; omega
+      · intro s hs; rcases Finset.mem_Icc.mp hs with ⟨_, hs2⟩
+        exact congrArg (fun k : ℕ => F ((k : ℝ) + β)) (Nat.sub_sub_self (by omega : s ≤ p - 1)).symm
     rw [hbij]
     refine Finset.sum_le_sum fun m hm => ?_
     rcases Finset.mem_Icc.mp hm with ⟨hm1, hmH⟩
@@ -620,7 +620,8 @@ lemma fourier_inversion_range {p : ℕ} (hp : 0 < p) (f : ℕ → ℂ) {x : ℕ}
         subst this; omega
       simp [hyx, hndvd]
   rw [Finset.sum_congr rfl hinner]
-  simp [Finset.mem_range.mpr hx, hp_ne]
+  simp only [Finset.sum_ite_eq', Finset.mem_range.mpr hx, ↓reduceIte, one_div]
+  rw [mul_comm (f x), ← mul_assoc, inv_mul_cancel₀ hp_ne, one_mul]
 
 /-- Reindexing a sum over `range p` by an invertible affine map `j ↦ (b + a * j) % p`. -/
 lemma sum_affine_mod_eq {α : Type*} [AddCommMonoid α] {p : ℕ} (hp : p.Prime)
@@ -670,7 +671,7 @@ lemma sum_range_mul_decomp {α : Type*} [AddCommMonoid α] {a b : ℕ} (ha : 0 <
       · rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hjl.1]
       · rw [Nat.add_mul_div_left j ℓ ha, Nat.div_eq_of_lt hjl.1, zero_add]
   · intro k _
-    exact congrArg f (by dsimp only; rw [add_comm]; exact Nat.div_add_mod k a)
+    exact congrArg f (by dsimp only; rw [add_comm]; exact (Nat.div_add_mod k a).symm)
 
 /-- Elementary inequality: `(1 + x)^k ≤ 1 + 2 * k * x` for `k ≤ 10` and `0 ≤ x ≤ 1/100`. -/
 lemma one_add_pow_le_linear {k : ℕ} (hk : k ≤ 10) {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ 1 / 100) :
@@ -1309,6 +1310,7 @@ theorem regime_d_block_bound (m : ℕ) (hm3 : 3 ≤ m) (hm11 : m ≤ 11) :
         exact_mod_cast (show 2 * (m - 1) ≤ 20 by omega)
       have hmul : 2 * ((m - 1 : ℕ) : ℝ) * (1 / (p : ℝ)) ≤ 20 * (1 / (p : ℝ)) :=
         mul_le_mul_of_nonneg_right hmk hx0
+      rw [show 20 * (1 / (p : ℝ)) = 20 / (p : ℝ) by ring] at hmul
       linarith
     have h2m : (2 : ℝ) ^ (-(m : ℤ)) = ((1 : ℝ) / 2) ^ m := by
       rw [zpow_neg, zpow_natCast, one_div, inv_pow]
@@ -1522,7 +1524,7 @@ theorem regime_d_block_bound (m : ℕ) (hm3 : 3 ≤ m) (hm11 : m ≤ 11) :
                 (h : ℝ) * (M_tilde : ℝ) / ((p : ℝ) ^ 2) * (ℓ : ℝ)) =
               ((((r * M_tilde + 2 * h * c2 * j0) % p : ℕ) : ℝ) + (h : ℝ) * (M_tilde : ℝ) / (p : ℝ)) * (ℓ : ℝ) / (p : ℝ) +
               (((q * ℓ : ℕ) : ℤ) : ℝ) := by
-            push_cast; field_simp [hp_rne]; nlinarith
+            push_cast; field_simp [hp_rne]; rw [← hdm_r]; ring
           rw [harg, eReal_add_int]
         rw [Finset.sum_congr rfl (fun j0 _ => hSG j0)]
         exact sum_affine_mod_eq hp hnotdvd_2hc2 G
