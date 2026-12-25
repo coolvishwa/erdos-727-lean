@@ -47,8 +47,7 @@ theorem badFractionBound_lt_one : badFractionBound < (99 / 100 : ℝ) := by
     have hsplit : Finset.Icc (3 : ℕ) 11 = insert 3 (Finset.Icc (4 : ℕ) 11) := by decide
     rw [hsplit, Finset.sum_insert (by decide)]
     refine add_le_add ?_ ?_
-    · have heq : ((3 : ℝ) + 1) / (3 : ℝ) = (4 : ℝ) / 3 := by norm_num
-      rw [show (3 : ℕ) = 3 from rfl]; norm_num at hlog43 ⊢
+    · norm_num at hlog43 ⊢
       linarith
     · refine Finset.sum_le_sum fun m hm => ?_
       have hm_pos : (0 : ℝ) < (m : ℝ) := by
