@@ -114,7 +114,19 @@ private lemma not_dvd_Q_mod_of_prime_gt_100 {p : ℕ} (hp : p.Prime) (hp100 : 10
   intro hd
   rcases hp.dvd_mul.mp hd with h24 | hprod
   · have := Nat.le_of_dvd (by norm_num) h24; omega
-  · obtain ⟨q, hq_mem, hpq⟩ := hp.prime.dvd_finset_prod_iff id |>.mp hprod
+  · have hd_mem : ∀ s : Finset ℕ, p ∣ ∏ q ∈ s, q → ∃ q ∈ s, p ∣ q := by
+      intro s
+      induction s using Finset.induction_on with
+      | empty =>
+        intro h; simp at h; omega
+      | @insert a s ha ih =>
+        intro h
+        rw [Finset.prod_insert ha] at h
+        rcases hp.dvd_mul.mp h with hpa | hps
+        · exact ⟨a, Finset.mem_insert_self a s, hpa⟩
+        · obtain ⟨q, hq, hpq⟩ := ih hps
+          exact ⟨q, Finset.mem_insert_of_mem hq, hpq⟩
+    obtain ⟨q, hq_mem, hpq⟩ := hd_mem smallPrimes hprod
     simp only [smallPrimes, Finset.mem_filter, Finset.mem_Icc] at hq_mem
     have heq : p = q := (Nat.prime_dvd_prime_iff_eq hp hq_mem.2).mp hpq
     omega
@@ -220,7 +232,7 @@ private lemma badDigits_of_mult_lt_two {t p j m : ℕ} (hp : p.Prime) (hp100 : 1
   have hno : ∀ s ∈ Finset.Icc 2 (m + 1), 2 * (n_poly t % p ^ s) < p ^ s := by
     intro s hs
     by_contra hge
-    push_neg at hge
+    push Not at hge
     rcases Finset.mem_Icc.mp hs with ⟨hs2, hsm⟩
     have hsub : ({1, s} : Finset ℕ) ⊆
         (Finset.Icc 1 (m + 1)).filter (fun i => p ^ i ≤ 2 * (n_poly t % p ^ i)) := by
@@ -283,6 +295,11 @@ private lemma badDigits_of_mult_lt_two {t p j m : ℕ} (hp : p.Prime) (hp100 : 1
     by_contra hc
     have hge : h ≤ d := by omega
     have : p ^ 2 ≤ 2 * (p * d + (p - j)) := by
+      have hjp : j ≤ p := by omega
+      zify [hjp] at h2h ⊢
+      have hge_z : (h : ℤ) ≤ (d : ℤ) := by exact_mod_cast hge
+      have hp100_z : (100 : ℤ) < (p : ℤ) := by exact_mod_cast hp100
+      have hj_z : (j : ℤ) ≤ 2 := by exact_mod_cast hj_le
       nlinarith
     omega
   · intro r hr
@@ -294,7 +311,8 @@ private lemma badDigits_of_mult_lt_two {t p j m : ℕ} (hp : p.Prime) (hp100 : 1
     have hlower : p ^ r * ((x / p ^ r) % p) ≤ x % p ^ (r + 1) := by
       have hdm := Nat.div_add_mod (x % p ^ (r + 1)) (p ^ r)
       rw [hdiv_mod] at hdm
-      linarith
+      rw [← hdm]
+      exact Nat.le_add_right _ _
     have hlower2 : p ^ (r + 1) * ((x / p ^ r) % p) ≤ p * (x % p ^ (r + 1)) + (p - j) := by
       calc p ^ (r + 1) * ((x / p ^ r) % p)
           = p * (p ^ r * ((x / p ^ r) % p)) := by ring
@@ -341,19 +359,19 @@ private lemma L_form_eq (i : Fin 4) (t : ℕ) : L_form i t = L_coeff i * t + L_c
   fin_cases i <;> rfl
 
 private lemma L_form_pos (i : Fin 4) (t : ℕ) : 0 < L_form i t := by
-  fin_cases i <;> unfold L_form L1 L2 L3 L4 <;> omega
+  fin_cases i <;> dsimp [L_form, L1, L2, L3, L4] <;> omega
 
 private lemma L_form_le (i : Fin 4) (t : ℕ) : L_form i t ≤ 22 * t + 13 := by
-  fin_cases i <;> unfold L_form L1 L2 L3 L4 <;> omega
+  fin_cases i <;> dsimp [L_form, L1, L2, L3, L4] <;> omega
 
 private lemma L_form_dvd_add (i : Fin 4) (t : ℕ) :
     L_form i t ∣ n_poly t + (if i = 0 ∨ i = 1 then 1 else 2) := by
   fin_cases i
-  · simp [L_form, n_poly_add_one]
-  · simp [L_form, n_poly_add_one]
-  · simp only [L_form, Fin.reduceEq, or_self, ↓reduceIte, n_poly_add_two]
+  · dsimp [L_form]; rw [if_pos (Or.inl rfl), n_poly_add_one]; exact dvd_mul_right _ _
+  · dsimp [L_form]; rw [if_pos (Or.inr rfl), n_poly_add_one]; exact dvd_mul_left _ _
+  · dsimp [L_form]; rw [if_neg (by decide), n_poly_add_two]
     exact dvd_mul_of_dvd_left (dvd_mul_left (L3 t) 2) _
-  · simp only [L_form, Fin.reduceEq, or_self, ↓reduceIte, n_poly_add_two]
+  · dsimp [L_form]; rw [if_neg (by decide), n_poly_add_two]
     exact dvd_mul_left (L4 t) _
 
 private lemma not_dvd_deriv_of_dvd_Li {i : Fin 4} {p t : ℕ} (hp : p.Prime) (hp100 : 100 < p)
@@ -379,8 +397,9 @@ private lemma not_dvd_deriv_of_dvd_Li {i : Fin 4} {p t : ℕ} (hp : p.Prime) (hp
     rw [this] at h130
     rcases hp.dvd_mul.mp h130 with h | h
     · have := Nat.le_of_dvd (by norm_num) h; omega
-    · rcases hp.dvd_mul.mp h with h5 | h13 <;> (have := Nat.le_of_dvd (by norm_num) h5; omega)
-        <;> (try omega)
+    · rcases hp.dvd_mul.mp h with h5 | h13
+      · have := Nat.le_of_dvd (by norm_num) h5; omega
+      · have := Nat.le_of_dvd (by norm_num) h13; omega
   · have hid : 528 * t + 178 = 48 * L4 t + 130 := by unfold L4; ring
     rw [hid] at hderiv
     have h130 : p ∣ 130 := (Nat.dvd_add_right (dvd_mul_of_dvd_right hdvd 48)).mp hderiv
@@ -388,8 +407,9 @@ private lemma not_dvd_deriv_of_dvd_Li {i : Fin 4} {p t : ℕ} (hp : p.Prime) (hp
     rw [this] at h130
     rcases hp.dvd_mul.mp h130 with h | h
     · have := Nat.le_of_dvd (by norm_num) h; omega
-    · rcases hp.dvd_mul.mp h with h5 | h13 <;> (have := Nat.le_of_dvd (by norm_num) h5; omega)
-        <;> (try omega)
+    · rcases hp.dvd_mul.mp h with h5 | h13
+      · have := Nat.le_of_dvd (by norm_num) h5; omega
+      · have := Nat.le_of_dvd (by norm_num) h13; omega
 
 private lemma n_poly_div_p_eq_quadA {p t0 u0 k : ℕ} (hp : 0 < p) :
     n_poly (t0 + (u0 + p * k) * Q_mod) / p =
@@ -418,9 +438,7 @@ private lemma dvd_pow_sub_of_dvd_pow_Li_both {i : Fin 4} {p e t0 u1 u2 : ℕ}
     p ^ e ∣ u2 - u1 := by
   have hid : L_form i (t0 + u2 * Q_mod) =
       L_form i (t0 + u1 * Q_mod) + (L_coeff i * Q_mod) * (u2 - u1) := by
-    rw [L_form_eq, L_form_eq]
-    have hsub : u2 = u1 + (u2 - u1) := by omega
-    rw [hsub]; ring
+    rw [L_form_eq, L_form_eq]; zify [hle]; ring
   rw [hid] at h2
   have hmul : p ^ e ∣ (L_coeff i * Q_mod) * (u2 - u1) := (Nat.dvd_add_right h1).mp h2
   have hcop : Nat.Coprime (p ^ e) (L_coeff i * Q_mod) :=
@@ -432,9 +450,7 @@ private lemma dvd_Li_of_dvd_sub {i : Fin 4} {p t0 u1 u2 : ℕ}
     p ∣ L_form i (t0 + u2 * Q_mod) := by
   have hid : L_form i (t0 + u2 * Q_mod) =
       L_form i (t0 + u1 * Q_mod) + (L_coeff i * Q_mod) * (u2 - u1) := by
-    rw [L_form_eq, L_form_eq]
-    have hsub : u2 = u1 + (u2 - u1) := by omega
-    rw [hsub]; ring
+    rw [L_form_eq, L_form_eq]; zify [hle]; ring
   rw [hid]
   exact dvd_add h1 (dvd_mul_of_dvd_right hd _)
 
@@ -509,8 +525,7 @@ private lemma card_badDigits_Li_le {i : Fin 4} {p t0 M B m : ℕ} {U : ℝ}
       have hr_lt : r < q := by
         have hpk_lt : p * k < M := by omega
         have hr_mul : (p * B) * r ≤ p * k := by
-          have hdm := Nat.div_add_mod k B
-          have hBr : B * r ≤ k := by linarith
+          have hBr : B * r ≤ k := by rw [mul_comm]; exact Nat.div_mul_le_self k B
           calc (p * B) * r = p * (B * r) := by ring
             _ ≤ p * k := Nat.mul_le_mul_left p hBr
         have hr_le : r ≤ M / (p * B) :=
@@ -518,8 +533,10 @@ private lemma card_badDigits_Li_le {i : Fin 4} {p t0 M B m : ℕ} {U : ℝ}
         exact Nat.lt_succ_of_le hr_le
       have hu_eq : (u0 + p * r * B) + p * j = u := by
         have hdm := Nat.div_add_mod k B
-        have : u0 + p * (B * r + j) = u0 + p * k := by rw [hdm]
-        linarith
+        have hk_eq : B * r + j = k := hdm
+        have h1 : (u0 + p * r * B) + p * j = u0 + p * k := by
+          rw [← hk_eq]; ring
+        rw [h1]; omega
       refine Finset.mem_biUnion.mpr ⟨r, Finset.mem_range.mpr hr_lt, ?_⟩
       refine Finset.mem_image.mpr ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hj_lt, ?_⟩, hu_eq⟩
       rw [← n_poly_div_p_eq_quadA (p := p) (t0 := t0) (u0 := u0 + p * r * B) (k := j) hp_pos, hu_eq]
@@ -527,13 +544,14 @@ private lemma card_badDigits_Li_le {i : Fin 4} {p t0 M B m : ℕ} {U : ℝ}
     have hc2_nd : ¬(p ∣ 264 * Q_mod ^ 2) := by
       intro hd
       rcases hp.dvd_mul.mp hd with h264 | hq2
-      · have := Nat.le_of_dvd (by norm_num) h264; omega
+      · have := Nat.le_of_dvd (by norm_num) h264; linarith
       · exact not_dvd_Q_mod_of_prime_gt_100 hp hp100 (hp.dvd_of_dvd_pow hq2)
     have hfiber_le : ∀ r : ℕ, ((fiber r).card : ℝ) ≤ U := by
       intro r
       set u_r := u0 + p * r * B
       have hur_d : p ∣ L_form i (t0 + u_r * Q_mod) :=
-        dvd_Li_of_dvd_sub (Nat.le_add_right _ _) hu0_d ⟨r * B, by omega⟩
+        dvd_Li_of_dvd_sub (Nat.le_add_right _ _) hu0_d
+          ⟨r * B, by dsimp only [u_r]; rw [Nat.add_sub_cancel_left]; ring⟩
       have hM_nd : ¬(p ∣ (528 * (t0 + u_r * Q_mod) + 178) * Q_mod) := by
         intro hd
         rcases hp.dvd_mul.mp hd with h1 | h2
@@ -562,12 +580,15 @@ private lemma card_badDigits_Li_le {i : Fin 4} {p t0 M B m : ℕ} {U : ℝ}
   · rw [Finset.not_nonempty_iff_eq_empty.mp hS, Finset.card_empty, Nat.cast_zero]
     positivity
 
+section
+open scoped Classical
+
 /-! #### Regime (a): Prime Squares `p^2 ∣ L_i(t)` (`p > 100`) -/
 
 private lemma regime_a_bound {t0 : ℕ} (ht0_lt : t0 < Q_mod) :
     ∃ M0 : ℕ, ∀ M : ℕ, M0 ≤ M →
       (((Finset.range M).filter (fun u =>
-        ∃ p, p.Prime ∧ 100 < p ∧ ∃ i : Fin 4, p ^ 2 ∣ L_form i (t0 + u * Q_mod))).card : ℝ) ≤
+        ∃ p : ℕ, p.Prime ∧ 100 < p ∧ ∃ i : Fin 4, p ^ 2 ∣ L_form i (t0 + u * Q_mod))).card : ℝ) ≤
       ((4 / 100 : ℝ) + 1 / 1000) * (M : ℝ) := by
   refine ⟨4000 ^ 2 * 23 * Q_mod + 1, fun M hM => ?_⟩
   have hM1 : 1 ≤ M := by omega
@@ -575,7 +596,7 @@ private lemma regime_a_bound {t0 : ℕ} (ht0_lt : t0 < Q_mod) :
   set P : ℕ := ⌊Real.sqrt (23 * (M : ℝ) * (Q_mod : ℝ))⌋₊
   set Pr : Finset ℕ := (Finset.Ioc 100 P).filter Nat.Prime
   set S := (Finset.range M).filter (fun u =>
-    ∃ p, p.Prime ∧ 100 < p ∧ ∃ i : Fin 4, p ^ 2 ∣ L_form i (t0 + u * Q_mod))
+    ∃ p : ℕ, p.Prime ∧ 100 < p ∧ ∃ i : Fin 4, p ^ 2 ∣ L_form i (t0 + u * Q_mod))
   have hsub : S ⊆ Pr.biUnion (fun p => (Finset.univ : Finset (Fin 4)).biUnion (fun i =>
       (Finset.range M).filter (fun u => p ^ 2 ∣ L_form i (t0 + u * Q_mod)))) := by
     intro u hu
@@ -589,7 +610,7 @@ private lemma regime_a_bound {t0 : ℕ} (ht0_lt : t0 < Q_mod) :
       have h2 : 13 ≤ M * Q_mod := by
         have hQ24 : 24 ≤ Q_mod := Nat.le_of_dvd hQ_pos dvd_Q_mod_24
         nlinarith
-      omega
+      nlinarith
     have hp2_le : p ^ 2 ≤ 23 * M * Q_mod :=
       (Nat.le_of_dvd (L_form_pos i _) hd).trans hL_le
     have hp_le_P : p ≤ P := by
@@ -627,7 +648,7 @@ private lemma regime_a_bound {t0 : ℕ} (ht0_lt : t0 < Q_mod) :
     calc ∑ i : Fin 4, (((Finset.range M).filter (fun u => p ^ 2 ∣ L_form i (t0 + u * Q_mod))).card : ℝ)
         ≤ ∑ _i : Fin 4, ((M : ℝ) * (1 / ((p : ℝ) ^ 2)) + 1) :=
           Finset.sum_le_sum fun i _ => hsingle i
-      _ = 4 * ((M : ℝ) * (1 / ((p : ℝ) ^ 2)) + 1) := by simp
+      _ = 4 * ((M : ℝ) * (1 / ((p : ℝ) ^ 2)) + 1) := by simp; ring
   have hsum_inv : ∑ p ∈ Pr, (1 / ((p : ℝ) ^ 2)) ≤ (1 / 100 : ℝ) :=
     sum_inv_prime_sq_gt_100_le P
   have hPr_card : (Pr.card : ℝ) ≤ (P : ℝ) := by
@@ -665,7 +686,7 @@ private lemma regime_b_bound {t0 : ℕ} (ht0_lt : t0 < Q_mod) (ht0_24 : 24 ∣ t
     ∃ M0 : ℕ, ∀ M : ℕ, M0 ≤ M →
       (((Finset.range M).filter (fun u =>
         24 ≤ t0 + u * Q_mod ∧
-        ∃ p, p.Prime ∧ 100 < p ∧ ⌈64 * Real.sqrt ((M : ℝ) * (Q_mod : ℝ))⌉₊ ≤ p ∧
+        ∃ p : ℕ, p.Prime ∧ 100 < p ∧ ⌈64 * Real.sqrt ((M : ℝ) * (Q_mod : ℝ))⌉₊ ≤ p ∧
           p ∣ (n_poly (t0 + u * Q_mod) + 1) * (n_poly (t0 + u * Q_mod) + 2) ∧
           multiplicity p (Nat.choose (2 * n_poly (t0 + u * Q_mod)) (n_poly (t0 + u * Q_mod))) < 2)).card : ℝ) ≤
       ((2 / 5 : ℝ) * Real.log 2 + 2 / 1000) * (M : ℝ) := by
@@ -699,7 +720,7 @@ private lemma regime_b_bound {t0 : ℕ} (ht0_lt : t0 < Q_mod) (ht0_24 : 24 ∣ t
     (fun p => p.Prime ∧ p % 11 = 10)
   set S := (Finset.range M).filter (fun u =>
     24 ≤ t0 + u * Q_mod ∧
-    ∃ p, p.Prime ∧ 100 < p ∧ ⌈64 * Real.sqrt T⌉₊ ≤ p ∧
+    ∃ p : ℕ, p.Prime ∧ 100 < p ∧ ⌈64 * Real.sqrt T⌉₊ ≤ p ∧
       p ∣ (n_poly (t0 + u * Q_mod) + 1) * (n_poly (t0 + u * Q_mod) + 2) ∧
       multiplicity p (Nat.choose (2 * n_poly (t0 + u * Q_mod)) (n_poly (t0 + u * Q_mod))) < 2)
   have hsub : S ⊆ S_b.biUnion (fun p =>
@@ -816,11 +837,16 @@ private lemma regime_b_bound {t0 : ℕ} (ht0_lt : t0 < Q_mod) (ht0_24 : 24 ∣ t
       rcases hp.2.2 with h1 | h10
       · exact Or.inl ⟨hp.1, hp.2.1, h1⟩
       · exact Or.inr ⟨hp.1, hp.2.1, h10⟩
+    have hdisj : Disjoint S_1 S_10 := by
+      rw [Finset.disjoint_left]
+      intro p h1 h10
+      simp only [S_1, S_10, Finset.mem_filter] at h1 h10
+      omega
     calc ∑ p ∈ S_b, (1 / (p : ℝ))
         ≤ ∑ p ∈ S_1 ∪ S_10, (1 / (p : ℝ)) :=
           Finset.sum_le_sum_of_subset_of_nonneg hSb_sub (fun _ _ _ => by positivity)
-      _ ≤ (∑ p ∈ S_1, (1 / (p : ℝ))) + ∑ p ∈ S_10, (1 / (p : ℝ)) :=
-          Finset.sum_union_le (by intro p; positivity)
+      _ = (∑ p ∈ S_1, (1 / (p : ℝ))) + ∑ p ∈ S_10, (1 / (p : ℝ)) :=
+          Finset.sum_union hdisj
   have hmain_sum : 2 * (M : ℝ) * (∑ p ∈ S_b, (1 / (p : ℝ))) ≤
       ((2 / 5 : ℝ) * Real.log 2 + 1 / 1000) * (M : ℝ) := by
     have h1 := hT1 T hT_ge1
@@ -834,7 +860,7 @@ private lemma regime_b_bound {t0 : ℕ} (ht0_lt : t0 < Q_mod) (ht0_24 : 24 ∣ t
     have hB16 : 16 ≤ B := Nat.le_floor (by
       have hM_r : (16 : ℝ) ≤ (M : ℝ) := by exact_mod_cast hM16
       have hQ1 : (1 : ℝ) ≤ (Q_mod : ℝ) := by exact_mod_cast hQ_pos
-      nlinarith)
+      dsimp only [T]; nlinarith)
     have hsubB : S_b ⊆ (Finset.Iic B).filter Nat.Prime := by
       intro p hp
       simp only [S_b, Finset.mem_filter, Finset.mem_Icc, Finset.mem_Iic] at hp ⊢
@@ -879,6 +905,8 @@ private lemma regime_b_bound {t0 : ℕ} (ht0_lt : t0 < Q_mod) (ht0_24 : 24 ∣ t
             Finset.sum_const, nsmul_eq_mul, mul_one]; ring
     _ ≤ ((2 / 5 : ℝ) * Real.log 2 + 1 / 1000) * (M : ℝ) + (1 / 1000 : ℝ) * (M : ℝ) := by linarith
     _ = ((2 / 5 : ℝ) * Real.log 2 + 2 / 1000) * (M : ℝ) := by ring
+
+end
 
 /-- Union bound corollary: for all sufficiently large `T`, at least `T / (100 * Q_mod)` integers
     `t ∈ [1, T]` with `t ≡ t0 (mod Q_mod)` satisfy `((n_poly t + 2)!)^2 ∣ (2 * n_poly t)!`.
