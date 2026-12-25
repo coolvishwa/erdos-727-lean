@@ -984,7 +984,7 @@ private lemma abel_sum_Icc_complex (c : ℕ → ℂ) (f : ℕ → ℝ) {a b : �
     dsimp only [A]
     have hins : Finset.Icc 1 n = insert n (Finset.Icc 1 (n - 1)) := by
       ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
-    rw [hins, Finset.sum_insert (by simp)]; ring
+    rw [hins, Finset.sum_insert (by simp; omega)]; ring
   change ∑ n ∈ Finset.Icc a b, c n * (f n : ℂ) =
     A b * (f b : ℂ) - A (a - 1) * (f a : ℂ) +
     ∑ n ∈ Finset.Icc a (b - 1), A n * ((f n - f (n + 1) : ℝ) : ℂ)
@@ -998,8 +998,8 @@ private lemma abel_sum_Icc_complex (c : ℕ → ℂ) (f : ℕ → ℝ) {a b : �
       ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
     have hins2 : Finset.Icc a m = insert m (Finset.Icc a (m - 1)) := by
       ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
-    rw [hins1, Finset.sum_insert (by simp; omega), ih, Nat.add_sub_cancel,
-        hins2, Finset.sum_insert (by simp; omega), hdiff (m + 1) (by omega), Nat.add_sub_cancel]
+    rw [hins1, Finset.sum_insert (by simp), ih, Nat.add_sub_cancel,
+        hins2, Finset.sum_insert (by simp), hdiff (m + 1) (by omega), Nat.add_sub_cancel]
     push_cast; ring
 
 private lemma abel_sum_Icc_real (c f : ℕ → ℝ) {a b : ℕ} (ha : 1 ≤ a) (hab : a ≤ b) :
@@ -1013,7 +1013,7 @@ private lemma abel_sum_Icc_real (c f : ℕ → ℝ) {a b : ℕ} (ha : 1 ≤ a) (
     dsimp only [A]
     have hins : Finset.Icc 1 n = insert n (Finset.Icc 1 (n - 1)) := by
       ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
-    rw [hins, Finset.sum_insert (by simp)]; ring
+    rw [hins, Finset.sum_insert (by simp; omega)]; ring
   change ∑ n ∈ Finset.Icc a b, c n * f n =
     A b * f b - A (a - 1) * f a +
     ∑ n ∈ Finset.Icc a (b - 1), A n * (f n - f (n + 1))
@@ -1027,8 +1027,8 @@ private lemma abel_sum_Icc_real (c f : ℕ → ℝ) {a b : ℕ} (ha : 1 ≤ a) (
       ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
     have hins2 : Finset.Icc a m = insert m (Finset.Icc a (m - 1)) := by
       ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
-    rw [hins1, Finset.sum_insert (by simp; omega), ih, Nat.add_sub_cancel,
-        hins2, Finset.sum_insert (by simp; omega), hdiff (m + 1) (by omega), Nat.add_sub_cancel]
+    rw [hins1, Finset.sum_insert (by simp), ih, Nat.add_sub_cancel,
+        hins2, Finset.sum_insert (by simp), hdiff (m + 1) (by omega), Nat.add_sub_cancel]
     ring
 
 private lemma tel_Icc_sub (f : ℕ → ℝ) {a b : ℕ} (ha : 1 ≤ a) (hab : a ≤ b) :
@@ -1042,7 +1042,7 @@ private lemma tel_Icc_sub (f : ℕ → ℝ) {a b : ℕ} (ha : 1 ≤ a) (hab : a 
       ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
     rw [Nat.add_sub_cancel, hins, Finset.sum_insert (by simp; omega), ih]; ring
 
-private lemma norm_abel_sum_le {c : ℕ → ℂ} {M : ℝ} (hM : 0 ≤ M)
+private lemma norm_abel_sum_le {c : ℕ → ℂ} {M : ℝ} (_hM : 0 ≤ M)
     (hA : ∀ n : ℕ, ‖∑ k ∈ Finset.Icc 1 n, c k‖ ≤ M)
     {f : ℕ → ℝ} {a b : ℕ} (ha : 1 ≤ a) (hab : a ≤ b)
     (hf_nn : ∀ n ∈ Finset.Icc a b, 0 ≤ f n)
@@ -1165,14 +1165,18 @@ private lemma cos_2pi_div_10 (k : ℕ) :
   · rw [show 2 * Real.pi * ((2 : ℕ) : ℝ) / 10 = 2 * Real.pi / 5 by push_cast; ring]
     exact cos_two_pi_div_five
   · rw [show 2 * Real.pi * ((3 : ℕ) : ℝ) / 10 = Real.pi - 2 * Real.pi / 5 by push_cast; ring,
-        Real.cos_pi_sub, cos_two_pi_div_five]; dsimp only; ring
+        Real.cos_pi_sub, cos_two_pi_div_five]
+    change -((Real.sqrt 5 - 1) / 4) = (1 - Real.sqrt 5) / 4; ring
   · rw [show 2 * Real.pi * ((4 : ℕ) : ℝ) / 10 = Real.pi - Real.pi / 5 by push_cast; ring,
-        Real.cos_pi_sub, cos_pi_div_five]; dsimp only; ring
+        Real.cos_pi_sub, cos_pi_div_five]
+    change -((1 + Real.sqrt 5) / 4) = -(1 + Real.sqrt 5) / 4; ring
   · rw [show 2 * Real.pi * ((5 : ℕ) : ℝ) / 10 = Real.pi by push_cast; ring, Real.cos_pi]; rfl
   · rw [show 2 * Real.pi * ((6 : ℕ) : ℝ) / 10 = 2 * Real.pi - (Real.pi - Real.pi / 5) by push_cast; ring,
-        Real.cos_two_pi_sub, Real.cos_pi_sub, cos_pi_div_five]; dsimp only; ring
+        Real.cos_two_pi_sub, Real.cos_pi_sub, cos_pi_div_five]
+    change -((1 + Real.sqrt 5) / 4) = -(1 + Real.sqrt 5) / 4; ring
   · rw [show 2 * Real.pi * ((7 : ℕ) : ℝ) / 10 = 2 * Real.pi - (Real.pi - 2 * Real.pi / 5) by push_cast; ring,
-        Real.cos_two_pi_sub, Real.cos_pi_sub, cos_two_pi_div_five]; dsimp only; ring
+        Real.cos_two_pi_sub, Real.cos_pi_sub, cos_two_pi_div_five]
+    change -((Real.sqrt 5 - 1) / 4) = (1 - Real.sqrt 5) / 4; ring
   · rw [show 2 * Real.pi * ((8 : ℕ) : ℝ) / 10 = 2 * Real.pi - 2 * Real.pi / 5 by push_cast; ring,
         Real.cos_two_pi_sub, cos_two_pi_div_five]; rfl
   · rw [show 2 * Real.pi * ((9 : ℕ) : ℝ) / 10 = 2 * Real.pi - Real.pi / 5 by push_cast; ring,
@@ -1244,7 +1248,18 @@ private def cos10b (k : ℕ) : ℤ :=
 private lemma cos10r_eq_ab (k : ℕ) :
     cos10r k = ((cos10a k : ℝ) + (cos10b k : ℝ) * Real.sqrt 5) / 4 := by
   have hk : k % 10 < 10 := Nat.mod_lt k (by norm_num)
-  interval_cases h : k % 10 <;> (unfold cos10r cos10a cos10b; rw [h]; dsimp only; push_cast; ring)
+  unfold cos10r cos10a cos10b
+  interval_cases h : k % 10
+  · change (1 : ℝ) = (((4 : ℤ) : ℝ) + ((0 : ℤ) : ℝ) * Real.sqrt 5) / 4; norm_num
+  · change (1 + Real.sqrt 5) / 4 = (((1 : ℤ) : ℝ) + ((1 : ℤ) : ℝ) * Real.sqrt 5) / 4; push_cast; ring
+  · change (Real.sqrt 5 - 1) / 4 = (((-1 : ℤ) : ℝ) + ((1 : ℤ) : ℝ) * Real.sqrt 5) / 4; push_cast; ring
+  · change (1 - Real.sqrt 5) / 4 = (((1 : ℤ) : ℝ) + ((-1 : ℤ) : ℝ) * Real.sqrt 5) / 4; push_cast; ring
+  · change -(1 + Real.sqrt 5) / 4 = (((-1 : ℤ) : ℝ) + ((-1 : ℤ) : ℝ) * Real.sqrt 5) / 4; push_cast; ring
+  · change (-1 : ℝ) = (((-4 : ℤ) : ℝ) + ((0 : ℤ) : ℝ) * Real.sqrt 5) / 4; norm_num
+  · change -(1 + Real.sqrt 5) / 4 = (((-1 : ℤ) : ℝ) + ((-1 : ℤ) : ℝ) * Real.sqrt 5) / 4; push_cast; ring
+  · change (1 - Real.sqrt 5) / 4 = (((1 : ℤ) : ℝ) + ((-1 : ℤ) : ℝ) * Real.sqrt 5) / 4; push_cast; ring
+  · change (Real.sqrt 5 - 1) / 4 = (((-1 : ℤ) : ℝ) + ((1 : ℤ) : ℝ) * Real.sqrt 5) / 4; push_cast; ring
+  · change (1 + Real.sqrt 5) / 4 = (((1 : ℤ) : ℝ) + ((1 : ℤ) : ℝ) * Real.sqrt 5) / 4; push_cast; ring
 
 private lemma chi11_ab_bound_fin :
     ∀ j : Fin 5, ∀ K : Fin 11,
@@ -1290,7 +1305,8 @@ private lemma chi11_re_partial_le_3 {j : ℕ} (hj1 : 1 ≤ j) (hj9 : j ≤ 9) (N
     rcases hfin with ⟨h223, h224⟩
     have h223_r : |(A : ℝ) * 100 + (B : ℝ) * 223| ≤ 1200 := by exact_mod_cast h223
     have h224_r : |(A : ℝ) * 100 + (B : ℝ) * 224| ≤ 1200 := by exact_mod_cast h224
-    rw [hsum_eq, abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 4)]
+    rw [hsum_eq, abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 4),
+        div_le_iff₀ (by norm_num : (0 : ℝ) < 4)]
     rw [abs_le] at h223_r h224_r ⊢
     by_cases hB : 0 ≤ (B : ℝ)
     · constructor <;> nlinarith
@@ -1312,10 +1328,12 @@ private lemma chi11_re_S11_ge_half {j : ℕ} (hj1 : 1 ≤ j) (hj9 : j ≤ 9) :
     intro j0 hj0
     simp only [Finset.mem_insert, Finset.mem_singleton] at hj0
     have h11 : Finset.Icc 1 11 = ({1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11} : Finset ℕ) := by decide
-    rcases hj0 with rfl | rfl | rfl | rfl | rfl <;>
-    · rw [h11]
-      norm_num [Finset.sum_insert, Finset.sum_singleton, chi11_re_eq, dlog11, cos10r]
-      try linarith
+    rcases hj0 with rfl | rfl | rfl | rfl | rfl
+    · rw [h11]; norm_num [Finset.sum_insert, Finset.sum_singleton, chi11_re_eq, dlog11, cos10r]; linarith
+    · rw [h11]; norm_num [Finset.sum_insert, Finset.sum_singleton, chi11_re_eq, dlog11, cos10r]; linarith
+    · rw [h11]; norm_num [Finset.sum_insert, Finset.sum_singleton, chi11_re_eq, dlog11, cos10r]; linarith
+    · rw [h11]; norm_num [Finset.sum_insert, Finset.sum_singleton, chi11_re_eq, dlog11, cos10r]; linarith
+    · rw [h11]; norm_num [Finset.sum_insert, Finset.sum_singleton, chi11_re_eq, dlog11, cos10r]
   by_cases h5 : j ≤ 5
   · exact hcore j (by simp only [Finset.mem_insert, Finset.mem_singleton]; omega)
   · rw [show ∑ n ∈ Finset.Icc 1 11, (chi11 j n).re * (1 / (n : ℝ)) =
@@ -1367,7 +1385,7 @@ private lemma chi11_L_partial_norm_ge_quarter {j N : ℕ} (hj1 : 1 ≤ j) (hj9 :
 private lemma mult_eq_card_dvd {p n x : ℕ} (hp : p.Prime) (hn1 : 1 ≤ n) (hnx : n ≤ x) :
     (multiplicity p n : ℝ) =
     ∑ k ∈ Finset.Icc 1 x, if p ^ k ∣ n then (1 : ℝ) else 0 := by
-  haveI : Fact p.Prime := ⟨hp⟩
+  have : Fact p.Prime := ⟨hp⟩
   have hiff : ∀ k : ℕ, p ^ k ∣ n ↔ k ≤ multiplicity p n := by
     intro k
     rw [pow_dvd_iff_le_emultiplicity, ← multiplicity_eq_emultiplicity (by omega : n ≠ 0)]
@@ -1497,6 +1515,7 @@ private lemma mertensS_chi11_norm_le {j : ℕ} (hj1 : 1 ≤ j) (hj9 : j ≤ 9) (
           ext m; simp only [Finset.mem_Icc, Finset.mem_union]
           set q := x / p
           have hle : q ≤ x := Nat.div_le_self x p
+          change (1 ≤ m ∧ m ≤ x) ↔ (1 ≤ m ∧ m ≤ q) ∨ (q + 1 ≤ m ∧ m ≤ x)
           omega
         have hm_disj : Disjoint (Finset.Icc 1 (x / p)) (Finset.Icc (x / p + 1) x) := by
           rw [Finset.disjoint_left]; intro m h1 h2
@@ -1590,7 +1609,7 @@ private lemma mertensS_chi11_norm_le {j : ℕ} (hj1 : 1 ≤ j) (hj9 : j ≤ 9) (
               (a := x / p + 1) (b := x) (Nat.succ_pos _) hle
               (fun m _ => by positivity)
               (fun m hm => one_div_le_one_div_of_le
-                (by exact_mod_cast (by have := (Finset.mem_Icc.mp hm).1; omega : 0 < m))
+                (by exact_mod_cast Nat.lt_of_lt_of_le (Nat.succ_pos (x / p)) (Finset.mem_Icc.mp hm).1)
                 (by exact_mod_cast Nat.le_succ m))
             have hq_gt : (x : ℝ) < (p : ℝ) * ((x / p + 1 : ℕ) : ℝ) := by
               have hdm := Nat.div_add_mod x p
@@ -1770,7 +1789,10 @@ private lemma mertens_first_ap {a n : ℕ} (ha1 : 1 ≤ a) (ha10 : a ≤ 10) (hn
       unfold mertensS_ap
       rw [Finset.mul_sum, ← Finset.filter_filter, Finset.sum_filter]
       refine Finset.sum_congr rfl fun p _ => ?_
-      split_ifs <;> simp [mul_comm]
+      split_ifs
+      · rw [show (10 : ℂ) = ((10 : ℝ) : ℂ) by norm_num, ← Complex.ofReal_mul, Complex.ofReal_re]
+        ring
+      · simp
     rw [hsum_c]
     have hsplit : Finset.range 10 = insert 0 (Finset.Icc 1 9) := by decide
     rw [hsplit, Finset.sum_insert (by decide), Complex.add_re]
