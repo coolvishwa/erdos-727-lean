@@ -279,13 +279,17 @@ lemma norm_sum_eReal_le (N : ℕ) (θ : ℝ) (k : ℤ) (hu_pos : 0 < |θ - (k : 
   rw [Finset.sum_congr rfl (fun x _ => hpow x)]
   have hsin_eq : |Real.sin (Real.pi * u)| = Real.sin (Real.pi * |u|) := by
     by_cases hu : 0 ≤ u
-    · rw [abs_of_nonneg hu, abs_of_nonneg]
-      exact Real.sin_nonneg_of_nonneg_of_le_pi (by positivity)
-        (by nlinarith [Real.pi_pos])
+    · rw [abs_of_nonneg hu] at hu_le ⊢
+      exact abs_of_nonneg (Real.sin_nonneg_of_nonneg_of_le_pi (by positivity)
+        (by nlinarith [Real.pi_pos]))
     · have hu' : u < 0 := lt_of_not_ge hu
-      rw [abs_of_neg hu', mul_neg, Real.sin_neg, abs_neg, abs_of_nonneg]
-      exact Real.sin_nonneg_of_nonneg_of_le_pi (by nlinarith [Real.pi_pos])
-        (by nlinarith [Real.pi_pos])
+      rw [abs_of_neg hu'] at hu_le ⊢
+      rw [show Real.pi * (-u) = -(Real.pi * u) by ring, Real.sin_neg]
+      exact abs_of_nonpos (by
+        have hpos : 0 ≤ Real.sin (-(Real.pi * u)) :=
+          Real.sin_nonneg_of_nonneg_of_le_pi (by nlinarith [Real.pi_pos])
+            (by nlinarith [Real.pi_pos])
+        rw [Real.sin_neg] at hpos; linarith)
   have hsin_lb : 2 * |u| ≤ Real.sin (Real.pi * |u|) := by
     have hjordan := Real.mul_le_sin (x := Real.pi * |u|) (by positivity)
       (by nlinarith [Real.pi_pos])
@@ -305,7 +309,7 @@ lemma norm_sum_eReal_le (N : ℕ) (θ : ℝ) (k : ℤ) (hu_pos : 0 < |θ - (k : 
   calc ‖(eReal u) ^ N - 1‖ / ‖eReal u - 1‖
       ≤ 2 / ‖eReal u - 1‖ := div_le_div_of_nonneg_right hnum (norm_nonneg _)
     _ ≤ 2 / (2 * (2 * |u|)) := div_le_div_of_nonneg_left (by norm_num) (by linarith) hdenom
-    _ = 1 / (2 * |u|) := by field_simp; ring
+    _ = 1 / (2 * |u|) := by field_simp
 
 /-- Elementary harmonic sum upper bound: `∑_{s=1}^K 1/s ≤ 1 + log K` for `K ≥ 1`. -/
 lemma harmonic_sum_le {K : ℕ} (hK : 1 ≤ K) :
@@ -341,7 +345,7 @@ lemma four_lt_log_of_gt_100 {p : ℕ} (hp : 100 < p) : 4 < Real.log (p : ℝ) :=
   rw [Real.lt_log_iff_exp_lt hp_pos]
   have he : Real.exp 1 < 2.72 := by linarith [Real.exp_one_lt_d9]
   have he4 : Real.exp 4 = (Real.exp 1) ^ 4 := by
-    rw [show (4 : ℝ) = (4 : ℕ) * 1 by norm_num, Real.exp_nat_mul]
+    rw [show (4 : ℝ) = (4 : ℕ) * 1 by norm_num, Real.exp_natCast_mul]
   rw [he4]
   have hpow : (Real.exp 1) ^ 4 < (2.72 : ℝ) ^ 4 := by
     exact pow_lt_pow_left₀ he (Real.exp_pos 1).le (by norm_num)
@@ -397,8 +401,8 @@ lemma l1_norm_twisted_interval_le {p L : ℕ} (hp : 100 < p) (hodd : p % 2 = 1)
       have h2nn := Int.emod_nonneg ((r2 : ℤ) + n) hpz.ne'
       have hmod : ((r1 : ℤ) + n) % (p : ℤ) = ((r2 : ℤ) + n) % (p : ℤ) := by omega
       have hdiv : (p : ℤ) ∣ ((r1 : ℤ) - (r2 : ℤ)) := by
-        have := Int.ediv_add_emod ((r1 : ℤ) + n) (p : ℤ)
-        have := Int.ediv_add_emod ((r2 : ℤ) + n) (p : ℤ)
+        have hdm1 : (p : ℤ) * (((r1 : ℤ) + n) / (p : ℤ)) + ((r1 : ℤ) + n) % (p : ℤ) = (r1 : ℤ) + n := by omega
+        have hdm2 : (p : ℤ) * (((r2 : ℤ) + n) / (p : ℤ)) + ((r2 : ℤ) + n) % (p : ℤ) = (r2 : ℤ) + n := by omega
         refine ⟨((r1 : ℤ) + n) / (p : ℤ) - ((r2 : ℤ) + n) / (p : ℤ), by linarith⟩
       rcases hdiv with ⟨q, hq⟩
       have : q = 0 := by nlinarith
@@ -423,28 +427,19 @@ lemma l1_norm_twisted_interval_le {p L : ℕ} (hp : 100 < p) (hodd : p % 2 = 1)
       have hs_cast : (s : ℤ) = ((r : ℤ) + n) % (p : ℤ) := Int.toNat_of_nonneg hnn
       set q : ℤ := ((r : ℤ) + n) / (p : ℤ)
       have hdm : (p : ℤ) * q + (s : ℤ) = (r : ℤ) + n := by
-        rw [hs_cast]; exact Int.ediv_add_emod ((r : ℤ) + n) (p : ℤ)
-      have heq_sum : ∑ x ∈ Finset.range L, eReal (-((((r : ℝ) + α) * (x : ℝ)) / (p : ℝ))) =
-          ∑ x ∈ Finset.range L, eReal (-((((s : ℝ) + β) * (x : ℝ)) / (p : ℝ))) := by
+        rw [hs_cast]; omega
+      have heq_sum : ∑ x ∈ Finset.range L, eReal (-(((r : ℝ) + α) * (x : ℝ)) / (p : ℝ)) =
+          ∑ x ∈ Finset.range L, eReal (-(((s : ℝ) + β) * (x : ℝ)) / (p : ℝ)) := by
         refine Finset.sum_congr rfl fun x _ => ?_
         have harg : -(((r : ℝ) + α) * (x : ℝ)) / (p : ℝ) =
             -(((s : ℝ) + β) * (x : ℝ)) / (p : ℝ) + ((-(q * (x : ℤ)) : ℤ) : ℝ) := by
           have hdm_r : (p : ℝ) * (q : ℝ) + (s : ℝ) = (r : ℝ) + (n : ℝ) := by exact_mod_cast hdm
           dsimp only [β]
-          push_cast
+          rw [Int.cast_neg, Int.cast_mul, Int.cast_natCast]
           field_simp [hp_ne]
           nlinarith
         rw [harg, eReal_add_int]
-      dsimp only [F]
-      congr 2
-      have harg_eq : ∀ x : ℕ,
-          -(((r : ℝ) + α) * (x : ℝ)) / (p : ℝ) = -((((r : ℝ) + α) * (x : ℝ)) / (p : ℝ)) := by
-        intro x; ring
-      have harg_eq2 : ∀ x : ℕ,
-          -(((s : ℝ) + β) * (x : ℝ)) / (p : ℝ) = -((((s : ℝ) + β) * (x : ℝ)) / (p : ℝ)) := by
-        intro x; ring
-      simp_rw [harg_eq, harg_eq2]
-      exact heq_sum
+      exact congrArg (fun z : ℂ => ‖(1 / (p : ℂ)) * z‖) heq_sum
   rw [hreindex]
   -- Partition range p into {0, (p-1)/2, p-1} ∪ Icc 1 ((p-3)/2) ∪ Icc ((p+1)/2) (p-2)
   set H : ℕ := (p - 3) / 2
@@ -501,7 +496,7 @@ lemma l1_norm_twisted_interval_le {p L : ℕ} (hp : 100 < p) (hodd : p % 2 = 1)
     have hsum_eq : ∑ x ∈ Finset.range L, eReal (-(((s : ℝ) + β) * (x : ℝ)) / (p : ℝ)) =
         ∑ x ∈ Finset.range L, eReal (θ * (x : ℝ)) := by
       refine Finset.sum_congr rfl fun x _ => ?_
-      dsimp only [θ]; congr 1; ring
+      dsimp only [θ]; exact congrArg eReal (by ring)
     dsimp only [F]
     rw [hsum_eq, norm_mul, one_div, norm_inv, Complex.norm_natCast]
     have hsb_pos : (0 : ℝ) < (s : ℝ) + β := by positivity
@@ -553,7 +548,7 @@ lemma l1_norm_twisted_interval_le {p L : ℕ} (hp : 100 < p) (hodd : p % 2 = 1)
     have hsum_eq : ∑ x ∈ Finset.range L, eReal (-(((s : ℝ) + β) * (x : ℝ)) / (p : ℝ)) =
         ∑ x ∈ Finset.range L, eReal (θ * (x : ℝ)) := by
       refine Finset.sum_congr rfl fun x _ => ?_
-      dsimp only [θ]; congr 1; ring
+      dsimp only [θ]; exact congrArg eReal (by ring)
     dsimp only [F]
     rw [hsum_eq, norm_mul, one_div, norm_inv, Complex.norm_natCast]
     have hmb_pos : (0 : ℝ) < (m : ℝ) + (1 - β) := by
@@ -597,7 +592,7 @@ lemma fourier_inversion_range {p : ℕ} (hp : 0 < p) (f : ℕ → ℂ) {x : ℕ}
           congr 1
           refine Finset.sum_congr rfl fun y _ => ?_
           rw [mul_assoc, ← eMod_add]
-          congr 2; ring
+          exact congrArg (fun t : ℤ => f y * eMod p t) (by ring)
       _ = (1 / (p : ℂ)) * ∑ r ∈ Finset.range p,
             ∑ y ∈ Finset.range p, f y * eMod p (((x : ℤ) - (y : ℤ)) * (r : ℤ)) := by
           rw [← Finset.mul_sum]
@@ -633,9 +628,11 @@ lemma sum_affine_mod_eq {α : Type*} [AddCommMonoid α] {p : ℕ} (hp : p.Prime)
   · intro j _; exact Finset.mem_range.mpr (Nat.mod_lt _ hp.pos)
   · intro j1 hj1 j2 hj2 heq
     rw [Finset.mem_range] at hj1 hj2
-    have hfin : (⟨quadA b a 0 p j1 % p ^ 1, Nat.mod_lt _ (pow_pos hp.pos 1)⟩ : Fin (p ^ 1)) =
-        ⟨quadA b a 0 p j2 % p ^ 1, Nat.mod_lt _ (pow_pos hp.pos 1)⟩ := by
-      apply Fin.ext; simpa [quadA] using heq
+    let k1 : Fin (p ^ 1) := ⟨j1, by simpa using hj1⟩
+    let k2 : Fin (p ^ 1) := ⟨j2, by simpa using hj2⟩
+    have hfin : (⟨quadA b a 0 p k1.val % p ^ 1, Nat.mod_lt _ (pow_pos hp.pos 1)⟩ : Fin (p ^ 1)) =
+        ⟨quadA b a 0 p k2.val % p ^ 1, Nat.mod_lt _ (pow_pos hp.pos 1)⟩ := by
+      apply Fin.ext; simpa [k1, k2, quadA] using heq
     exact congrArg Fin.val (hbij.1 hfin)
   · intro y hy
     rw [Finset.mem_range] at hy
@@ -670,8 +667,8 @@ lemma sum_range_mul_decomp {α : Type*} [AddCommMonoid α] {a b : ℕ} (ha : 0 <
       · rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hjl.1]
       · rw [Nat.add_mul_div_left j ℓ ha, Nat.div_eq_of_lt hjl.1, zero_add]
   · intro k _
-    have := Nat.div_add_mod k a
-    congr 1; omega
+    have hdm := Nat.div_add_mod k a
+    exact congrArg f (by omega)
 
 /-- Elementary inequality: `(1 + x)^k ≤ 1 + 2 * k * x` for `k ≤ 10` and `0 ≤ x ≤ 1/100`. -/
 lemma one_add_pow_le_linear {k : ℕ} (hk : k ≤ 10) {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ 1 / 100) :
@@ -684,7 +681,9 @@ lemma one_add_pow_le_linear {k : ℕ} (hk : k ≤ 10) {x : ℝ} (hx0 : 0 ≤ x) 
     have hm_r : (m : ℝ) ≤ 9 := by exact_mod_cast (show m ≤ 9 by omega)
     calc (1 + x) ^ (m + 1) = (1 + x) ^ m * (1 + x) := by rw [pow_succ]
       _ ≤ (1 + 2 * (m : ℝ) * x) * (1 + x) := mul_le_mul_of_nonneg_right hstep (by linarith)
-      _ ≤ 1 + 2 * ((m + 1 : ℕ) : ℝ) * x := by push_cast; nlinarith
+      _ ≤ 1 + 2 * ((m + 1 : ℕ) : ℝ) * x := by
+          rw [Nat.cast_add, Nat.cast_one]
+          nlinarith [mul_nonneg hx0 (by nlinarith : (0 : ℝ) ≤ 1 - 2 * (m : ℝ) * x)]
 
 /-- 2D Gauss-sum block bound (regime c): for fixed `p > 100` prime with `p ∤ M` and `p ∤ c2`,
     there exists an absolute constant `C_2d : ℝ` such that over any complete block `j ∈ [0, p)`
@@ -728,7 +727,7 @@ theorem regime_c_block_bound :
   have hcard_c : (((Finset.range p).filter (fun j => badDigits p 2 (A j))).card : ℂ) =
       ∑ j ∈ Finset.range p, ind1 (d1 j) * ind2 (d2 j) := by
     have hfilt : ∀ j, (if badDigits p 2 (A j) then (1 : ℂ) else 0) = ind1 (d1 j) * ind2 (d2 j) := by
-      intro j; dsimp only [ind1, ind2]; rw [hbad_iff]
+      intro j; dsimp only [ind1, ind2]; simp only [hbad_iff]
       by_cases h1 : d1 j < (p - 1) / 2 <;> by_cases h2 : d2 j < (p + 1) / 2 <;> simp [h1, h2]
     calc (((Finset.range p).filter (fun j => badDigits p 2 (A j))).card : ℂ)
         = ∑ j ∈ Finset.range p, (if badDigits p 2 (A j) then (1 : ℂ) else 0) := by
@@ -780,20 +779,22 @@ theorem regime_c_block_bound :
       rw [hsum2]; ring
     rw [hhat0, hsum1]
     have hm1 : (((p - 1) / 2 : ℕ) : ℝ) = ((p : ℝ) - 1) / 2 := by
-      have : 2 * ((p - 1) / 2) = p - 1 := by omega
-      have : 2 * (((p - 1) / 2 : ℕ) : ℝ) = (p : ℝ) - 1 := by
-        have hcast : (2 * ((p - 1) / 2) : ℝ) = ((p - 1 : ℕ) : ℝ) := by exact_mod_cast this
-        rw [Nat.cast_sub (by omega : 1 ≤ p), Nat.cast_one] at hcast
-        linarith
+      have hnat : 2 * ((p - 1) / 2) = p - 1 := by omega
+      have hcast : (2 : ℝ) * (((p - 1) / 2 : ℕ) : ℝ) = ((p - 1 : ℕ) : ℝ) := by
+        rw [← Nat.cast_ofNat, ← Nat.cast_mul, hnat]
+      rw [Nat.cast_sub (by omega : 1 ≤ p), Nat.cast_one] at hcast
       linarith
     have hm2 : (((p + 1) / 2 : ℕ) : ℝ) = ((p : ℝ) + 1) / 2 := by
-      have : 2 * ((p + 1) / 2) = p + 1 := by omega
-      have : 2 * (((p + 1) / 2 : ℕ) : ℝ) = (p : ℝ) + 1 := by exact_mod_cast this
+      have hnat : 2 * ((p + 1) / 2) = p + 1 := by omega
+      have hcast : (2 : ℝ) * (((p + 1) / 2 : ℕ) : ℝ) = ((p + 1 : ℕ) : ℝ) := by
+        rw [← Nat.cast_ofNat, ← Nat.cast_mul, hnat]
+      rw [Nat.cast_add, Nat.cast_one] at hcast
       linarith
     have hreal : (((p + 1) / 2 : ℕ) : ℝ) / (p : ℝ) * (((p - 1) / 2 : ℕ) : ℝ) =
         ((p : ℝ) ^ 2 - 1) / (4 * (p : ℝ)) := by
       rw [hm1, hm2]; field_simp [hp_rne]; ring
-    exact_mod_cast hreal
+    rw [← hreal]
+    simp only [Complex.ofReal_mul, Complex.ofReal_div, Complex.ofReal_natCast]
   -- Bound ∑_{h ∈ Ico 1 p} ‖ind2_hat h‖ ≤ 2 * log p
   have hL1_ind2 : ∑ h ∈ Finset.Ico 1 p, ‖ind2_hat h‖ ≤ 2 * Real.log (p : ℝ) := by
     have hle : ∑ h ∈ Finset.Ico 1 p, ‖ind2_hat h‖ ≤ ∑ h ∈ Finset.range p, ‖ind2_hat h‖ :=
@@ -806,10 +807,12 @@ theorem regime_c_block_bound :
       have hsub : Finset.range ((p + 1) / 2) ⊆ Finset.range p := by
         intro y hy; rw [Finset.mem_range] at hy ⊢; omega
       rw [← Finset.sum_subset hsub]
-      · congr 1; refine Finset.sum_congr rfl fun y hy => ?_
+      · refine congrArg (fun z : ℂ => (1 / (p : ℂ)) * z) ?_
+        refine Finset.sum_congr rfl fun y hy => ?_
         have hy_lt : y < (p + 1) / 2 := Finset.mem_range.mp hy
-        simp only [if_pos hy_lt, one_mul, eMod]
-        congr 1; push_cast; ring
+        simp only [hy_lt, ↓reduceIte, one_mul, eMod]
+        refine congrArg eReal ?_
+        rw [Int.cast_mul, Int.cast_neg, Int.cast_natCast, Int.cast_natCast]; ring
       · intro y _ hy
         have hge : ¬(y < (p + 1) / 2) := fun hlt => hy (Finset.mem_range.mpr hlt)
         simp [hge]
@@ -858,7 +861,7 @@ theorem regime_c_block_bound :
           (((h : ℤ) * ((c2 : ℤ) * (j : ℤ) ^ 2 + (u : ℤ) * (j : ℤ) + (q1 : ℤ)) : ℤ) : ℝ) / (p : ℝ) +
           -((h : ℝ) * (d1 j : ℝ)) / ((p : ℝ) ^ 2) +
           (h : ℝ) * (M : ℝ) * (j : ℝ) / ((p : ℝ) ^ 2) := by
-        push_cast
+        simp only [Int.cast_mul, Int.cast_add, Int.cast_pow, Int.cast_natCast]
         rw [hAdiv_r]
         field_simp [hp_rne]
         nlinarith
@@ -886,9 +889,15 @@ theorem regime_c_block_bound :
         have hj_lt : j < p := Finset.mem_range.mp hj
         rw [fourier_inversion_range hp_pos g (Nat.mod_lt _ hp_pos),
             fourier_inversion_range hp_pos ψ hj_lt]
-        rw [Finset.mul_sum, Finset.sum_mul]
+        rw [show ∀ (a : ℂ) (F G : ℕ → ℂ),
+            a * (∑ r ∈ Finset.range p, F r) * (∑ s ∈ Finset.range p, G s) =
+            ∑ r ∈ Finset.range p, ∑ s ∈ Finset.range p, a * F r * G s from by
+          intro a F G
+          rw [mul_assoc, Finset.sum_mul_sum, Finset.mul_sum]
+          refine Finset.sum_congr rfl fun r _ => ?_
+          rw [Finset.mul_sum]
+          refine Finset.sum_congr rfl fun s _ => by ring]
         refine Finset.sum_congr rfl fun r _ => ?_
-        rw [Finset.mul_sum]
         refine Finset.sum_congr rfl fun s _ => ?_
         have he_d1 : eMod p ((r : ℤ) * (d1 j : ℤ)) =
             eMod p ((r : ℤ) * ((q0 : ℤ) + (M : ℤ) * (j : ℤ))) := by
@@ -954,7 +963,9 @@ theorem regime_c_block_bound :
                 mul_one, norm_quad_gauss_sum hp (by omega) hndvd_hc2]
         _ = (∑ r ∈ Finset.range p, ‖g_hat r‖) * (∑ s ∈ Finset.range p, ‖ψ_hat s‖) *
               Real.sqrt (p : ℝ) := by
-            simp_rw [← Finset.sum_mul, ← Finset.mul_sum]
+            rw [Finset.sum_mul_sum, Finset.sum_mul]
+            refine Finset.sum_congr rfl fun r _ => ?_
+            rw [Finset.sum_mul]
     -- Bound ∑ ‖g_hat r‖ ≤ 2 * log p and ∑ ‖ψ_hat s‖ ≤ 2 * log p
     have hL1_g : ∑ r ∈ Finset.range p, ‖g_hat r‖ ≤ 2 * Real.log (p : ℝ) := by
       have hrewrite : ∀ r, g_hat r =
@@ -964,10 +975,13 @@ theorem regime_c_block_bound :
         have hsub : Finset.range ((p - 1) / 2) ⊆ Finset.range p := by
           intro y hy; rw [Finset.mem_range] at hy ⊢; omega
         rw [← Finset.sum_subset hsub]
-        · congr 1; refine Finset.sum_congr rfl fun y hy => ?_
+        · refine congrArg (fun z : ℂ => (1 / (p : ℂ)) * z) ?_
+          refine Finset.sum_congr rfl fun y hy => ?_
           have hy_lt : y < (p - 1) / 2 := Finset.mem_range.mp hy
-          simp only [if_pos hy_lt, one_mul, eMod]
-          rw [← eReal_add]; congr 1; push_cast; field_simp [hp_rne]; ring
+          simp only [hy_lt, ↓reduceIte, one_mul, eMod]
+          rw [← eReal_add]; refine congrArg eReal ?_
+          rw [Int.cast_mul, Int.cast_neg, Int.cast_natCast, Int.cast_natCast]
+          field_simp [hp_rne]; ring
         · intro y _ hy
           have hge : ¬(y < (p - 1) / 2) := fun hlt => hy (Finset.mem_range.mpr hlt)
           simp [hge]
@@ -978,8 +992,11 @@ theorem regime_c_block_bound :
           (1 / (p : ℂ)) * ∑ y ∈ Finset.range p,
             eReal (-(((s : ℝ) + -((h : ℝ) * (M : ℝ) / (p : ℝ))) * (y : ℝ)) / (p : ℝ)) := by
         intro s; dsimp only [ψ_hat, ψ]
-        congr 1; refine Finset.sum_congr rfl fun y _ => ?_
-        dsimp only [eMod]; rw [← eReal_add]; congr 1; push_cast; field_simp [hp_rne]; ring
+        refine congrArg (fun z : ℂ => (1 / (p : ℂ)) * z) ?_
+        refine Finset.sum_congr rfl fun y _ => ?_
+        dsimp only [eMod]; rw [← eReal_add]; refine congrArg eReal ?_
+        rw [Int.cast_mul, Int.cast_neg, Int.cast_natCast, Int.cast_natCast]
+        field_simp [hp_rne]; ring
       rw [Finset.sum_congr rfl (fun s _ => congrArg norm (hrewrite s))]
       exact l1_norm_twisted_interval_le hp100 hp_odd le_rfl (-((h : ℝ) * (M : ℝ) / (p : ℝ)))
     have hg_nn : 0 ≤ ∑ r ∈ Finset.range p, ‖g_hat r‖ := Finset.sum_nonneg fun _ _ => norm_nonneg _
@@ -1050,7 +1067,8 @@ theorem regime_d_block_bound (m : ℕ) (hm3 : 3 ≤ m) (hm11 : m ≤ 11) :
   let B : ℕ → ℕ → ℕ := fun j ℓ => A j + pm2 * (M_tilde + 2 * c2 * p * j) * ℓ
   have hB_bad : ∀ j ℓ, badDigits p m (A (j + pm2 * ℓ)) ↔ badDigits p m (B j ℓ) := by
     intro j ℓ
-    rw [← badDigits_mod_eq (by omega : 1 ≤ m), ← badDigits_mod_eq (by omega : 1 ≤ m)]
+    rw [← badDigits_mod_eq (x := A (j + pm2 * ℓ)) (by omega : 1 ≤ m),
+        ← badDigits_mod_eq (x := B j ℓ) (by omega : 1 ≤ m)]
     have hpow_ge : m ≤ 2 * (m - 2) + 1 := by omega
     have hdiff : A (j + pm2 * ℓ) = B j ℓ + p ^ (2 * (m - 2) + 1) * (c2 * ℓ ^ 2) := by
       dsimp only [A, B, quadA, pm2]
@@ -1093,7 +1111,8 @@ theorem regime_d_block_bound (m : ℕ) (hm3 : 3 ≤ m) (hm11 : m ≤ 11) :
     dsimp only [dm1, dm1_0]
     rw [show A j / pm2 + (M_tilde + 2 * c2 * p * j) * ℓ =
         (A j / pm2 + M_tilde * ℓ) + p * (2 * c2 * j * ℓ) by ring]
-    rw [Nat.add_mul_mod_self_left, Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
+    rw [Nat.add_mul_mod_self_left, Nat.add_mod (A j / pm2) (M_tilde * ℓ),
+        Nat.add_mod ((A j / pm2) % p) (M_tilde * ℓ), Nat.mod_mod]
   have hbad_split : ∀ j ℓ,
       badDigits p m (B j ℓ) ↔
       badDigits p (m - 2) (A j) ∧ dm1 j ℓ < (p + 1) / 2 ∧ dm j ℓ < (p + 1) / 2 := by
@@ -1186,7 +1205,7 @@ theorem regime_d_block_bound (m : ℕ) (hm3 : 3 ≤ m) (hm11 : m ≤ 11) :
         _ = ∑ j ∈ Finset.range pm2, ∑ ℓ ∈ Finset.range p,
               ind_low j * (ind2 (dm1 j ℓ) * ind2 (dm j ℓ)) := by
             refine Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun ℓ _ => ?_
-            rw [hB_bad, hbad_split]
+            simp only [hB_bad, hbad_split]
             dsimp only [ind_low, ind2]
             by_cases h0 : badDigits p (m - 2) (A j) <;>
               by_cases h1 : dm1 j ℓ < (p + 1) / 2 <;>
@@ -1196,10 +1215,10 @@ theorem regime_d_block_bound (m : ℕ) (hm3 : 3 ≤ m) (hm11 : m ≤ 11) :
         ∑ h ∈ Finset.range p, ind2_hat h *
           (ind_low j * (ind2 (dm1 j ℓ) * eMod p ((h : ℤ) * (dm j ℓ : ℤ)))) := by
       intro j ℓ
-      rw [fourier_inversion_range hp_pos ind2 (Nat.mod_lt _ hp_pos),
+      rw [show ind2 (dm j ℓ) = ∑ h ∈ Finset.range p, ind2_hat h * eMod p ((h : ℤ) * (dm j ℓ : ℤ)) from
+            fourier_inversion_range hp_pos ind2 (Nat.mod_lt _ hp_pos),
           Finset.mul_sum, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun h _ => ?_
-      dsimp only [ind2_hat]; ring
+      refine Finset.sum_congr rfl fun h _ => by ring
     simp_rw [hexp_inner]
     have hswap : ∑ j ∈ Finset.range pm2, ∑ ℓ ∈ Finset.range p,
           ∑ h ∈ Finset.range p, ind2_hat h *
@@ -1318,10 +1337,12 @@ theorem regime_d_block_bound (m : ℕ) (hm3 : 3 ≤ m) (hm11 : m ≤ 11) :
       have hsub : Finset.range ((p + 1) / 2) ⊆ Finset.range p := by
         intro y hy; rw [Finset.mem_range] at hy ⊢; omega
       rw [← Finset.sum_subset hsub]
-      · congr 1; refine Finset.sum_congr rfl fun y hy => ?_
+      · refine congrArg (fun z : ℂ => (1 / (p : ℂ)) * z) ?_
+        refine Finset.sum_congr rfl fun y hy => ?_
         have hy_lt : y < (p + 1) / 2 := Finset.mem_range.mp hy
-        simp only [if_pos hy_lt, one_mul, eMod]
-        congr 1; push_cast; ring
+        simp only [hy_lt, ↓reduceIte, one_mul, eMod]
+        refine congrArg eReal ?_
+        rw [Int.cast_mul, Int.cast_neg, Int.cast_natCast, Int.cast_natCast]; ring
       · intro y _ hy
         have hge : ¬(y < (p + 1) / 2) := fun hlt => hy (Finset.mem_range.mpr hlt)
         simp [hge]
@@ -1393,7 +1414,8 @@ theorem regime_d_block_bound (m : ℕ) (hm3 : 3 ≤ m) (hm11 : m ≤ 11) :
             -((h : ℝ) * (dm1 j ℓ : ℝ)) / ((p : ℝ) ^ 2) +
             (2 * (h : ℝ) * (c2 : ℝ) * (j : ℝ) / (p : ℝ) * (ℓ : ℝ) +
               (h : ℝ) * (M_tilde : ℝ) / ((p : ℝ) ^ 2) * (ℓ : ℝ)) := by
-          push_cast; field_simp [hp_rne]; nlinarith
+          simp only [Int.cast_mul, Int.cast_add, Int.cast_natCast, Int.cast_ofNat]
+          field_simp [hp_rne]; nlinarith
         have hfac_ℓ : ind2 (dm1 j ℓ) * eMod p ((h : ℤ) * ((dm_0 j : ℤ) +
               2 * (c2 : ℤ) * (j : ℤ) * (ℓ : ℤ) + ((dm1_0 j + M_tilde * ℓ) / p : ℕ))) =
             eReal ((h : ℝ) * (dm_0 j : ℝ) / (p : ℝ) + (h : ℝ) * (dm1_0 j : ℝ) / ((p : ℝ) ^ 2)) *
@@ -1422,7 +1444,8 @@ theorem regime_d_block_bound (m : ℕ) (hm3 : 3 ≤ m) (hm11 : m ≤ 11) :
               eReal ((((r : ℤ) * (M_tilde : ℤ) + 2 * (h : ℤ) * (c2 : ℤ) * (j : ℤ)) : ℝ) / (p : ℝ) * (ℓ : ℝ) +
                 (h : ℝ) * (M_tilde : ℝ) / ((p : ℝ) ^ 2) * (ℓ : ℝ)) := by
           dsimp only [eMod]; rw [← eReal_add, ← eReal_add]
-          congr 1; push_cast; field_simp [hp_rne]; ring
+          refine congrArg eReal ?_
+          push_cast; field_simp [hp_rne]; ring
         calc g_hat r * eMod p ((r : ℤ) * ((dm1_0 j : ℤ) + (M_tilde : ℤ) * (ℓ : ℤ))) *
                 eReal (2 * (h : ℝ) * (c2 : ℝ) * (j : ℝ) / (p : ℝ) * (ℓ : ℝ) +
                   (h : ℝ) * (M_tilde : ℝ) / ((p : ℝ) ^ 2) * (ℓ : ℝ))
@@ -1454,7 +1477,7 @@ theorem regime_d_block_bound (m : ℕ) (hm3 : 3 ≤ m) (hm11 : m ≤ 11) :
           ∑ j0 ∈ Finset.range p, ∑ j1 ∈ Finset.range (p ^ (m - 3)), S (j0 + p * j1) by
         rw [hpm2_split]; exact sum_range_mul_decomp hp_pos S]
       have hper : ∀ j0 j1, S (j0 + p * j1) = S j0 := by
-        intro j0 j1; dsimp only [S]; congr 1
+        intro j0 j1; dsimp only [S]; refine congrArg norm ?_
         refine Finset.sum_congr rfl fun ℓ _ => ?_
         have harg : ((((r : ℤ) * (M_tilde : ℤ) + 2 * (h : ℤ) * (c2 : ℤ) * ((j0 + p * j1 : ℕ) : ℤ)) : ℝ) / (p : ℝ) * (ℓ : ℝ) +
               (h : ℝ) * (M_tilde : ℝ) / ((p : ℝ) ^ 2) * (ℓ : ℝ)) =
@@ -1472,7 +1495,7 @@ theorem regime_d_block_bound (m : ℕ) (hm3 : 3 ≤ m) (hm11 : m ≤ 11) :
           ‖∑ ℓ ∈ Finset.range p,
             eReal (((s : ℝ) + (h : ℝ) * (M_tilde : ℝ) / (p : ℝ)) * (ℓ : ℝ) / (p : ℝ))‖
         have hSG : ∀ j0, S j0 = G ((r * M_tilde + 2 * h * c2 * j0) % p) := by
-          intro j0; dsimp only [S, G]; congr 1
+          intro j0; dsimp only [S, G]; refine congrArg norm ?_
           refine Finset.sum_congr rfl fun ℓ _ => ?_
           set q : ℕ := (r * M_tilde + 2 * h * c2 * j0) / p
           have hdm : p * q + (r * M_tilde + 2 * h * c2 * j0) % p = r * M_tilde + 2 * h * c2 * j0 :=
@@ -1526,10 +1549,13 @@ theorem regime_d_block_bound (m : ℕ) (hm3 : 3 ≤ m) (hm11 : m ≤ 11) :
         have hsub : Finset.range ((p + 1) / 2) ⊆ Finset.range p := by
           intro y hy; rw [Finset.mem_range] at hy ⊢; omega
         rw [← Finset.sum_subset hsub]
-        · congr 1; refine Finset.sum_congr rfl fun y hy => ?_
+        · refine congrArg (fun z : ℂ => (1 / (p : ℂ)) * z) ?_
+          refine Finset.sum_congr rfl fun y hy => ?_
           have hy_lt : y < (p + 1) / 2 := Finset.mem_range.mp hy
-          simp only [if_pos hy_lt, one_mul, eMod]
-          rw [← eReal_add]; congr 1; push_cast; field_simp [hp_rne]; ring
+          simp only [hy_lt, ↓reduceIte, one_mul, eMod]
+          rw [← eReal_add]; refine congrArg eReal ?_
+          rw [Int.cast_mul, Int.cast_neg, Int.cast_natCast, Int.cast_natCast]
+          field_simp [hp_rne]; ring
         · intro y _ hy
           have hge : ¬(y < (p + 1) / 2) := fun hlt => hy (Finset.mem_range.mpr hlt)
           simp [hge]
