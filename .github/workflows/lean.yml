@@ -1,0 +1,31 @@
+name: Lean 4 Verify
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install elan and matching Lean toolchain
+        run: |
+          curl https://elan.lean-lang.org/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Fetch Mathlib cache
+        run: lake exe cache get
+
+      - name: Build all Lean modules
+        run: lake build
+
+      - name: Audit axioms and sorry usage
+        run: |
+          lake env lean -c /dev/null --stdin <<'EOF'
+          import Erdos727
+          #print axioms Erdos727.erdos_727_k2
+          EOF
